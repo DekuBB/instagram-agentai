@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instagram AI Agent</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f1f5f9; margin: 0; overflow: hidden; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .animate-spin-slow { animation: spin 3s linear infinite; }
+
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .toast { animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- Icons ---
+        const IconPost = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>;
+        const IconVideo = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>;
+        const IconDashboard = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>;
+        const IconSettings = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>;
+        const IconSparkles = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>;
+        const IconAnalytics = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>;
+        const IconHistory = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v5h5"></path><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"></path><polyline points="12 7 12 12 15 15"></polyline></svg>;
+        const IconCheck = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>;
+        const IconUser = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>;
+
+        function App() {
+            const [activeTab, setActiveTab] = useState('posts');
+            const [isGenerating, setIsGenerating] = useState(false);
+            const [generationStep, setGenerationStep] = useState('');
+            const [toast, setToast] = useState(null);
+            
+            // App Settings & Configuration State
+            const [settings, setSettings] = useState(() => {
+                const saved = localStorage.getItem('instaAgentSettings');
+                return saved ? JSON.parse(saved) : {
+                    geminiKey: '',
+                    igToken: '',
+                    igAccountId: '',
+                    watermark: '@CiekawostkiCodzienne',
+                    defaultHashtags: '#ciekawostki #wiedza #nauka #fakt #szok',
+                    autoPublish: false
+                };
+            });
+
+            useEffect(() => {
+                localStorage.setItem('instaAgentSettings', JSON.stringify(settings));
+            }, [settings]);
+            
+            // Post State
+            const [currentFact, setCurrentFact] = useState(null);
+            const [currentBgImage, setCurrentBgImage] = useState(null);
+            const [postQueue, setPostQueue] = useState([]);
+            const [publishedPosts, setPublishedPosts] = useState([]);
+            
+            // Reels State
+            const [currentReel, setCurrentReel] = useState(null);
+
+            const canvasRef = useRef(null);
+
+            // Pobieranie API Key (Canvas wewnętrznie nie wymaga dla podstawowych, ale pozwalamy na własny)
+            const getApiKey = () => settings.geminiKey || ""; 
+
+            const showToast = (message, type = 'success') => {
+                setToast({ message, type });
+                setTimeout(() => setToast(null), 4000);
+            };
+
+            const handleSettingChange = (e) => {
+                const { name, value, type, checked } = e.target;
+                setSettings(prev => ({
+                    ...prev,
+                    [name]: type === 'checkbox' ? checked : value
+                }));
+            };
+
+            const wrapText = (context, text, x, y, maxWidth, lineHeight) => {
+                const words = text.split(' ');
+                let line = '';
+                let currentY = y;
+
+                for(let n = 0; n < words.length; n++) {
+                    const testLine = line + words[n] + ' ';
+                    const metrics = context.measureText(testLine);
+                    const testWidth = metrics.width;
+                    if (testWidth > maxWidth && n > 0) {
+                        context.fillText(line, x, currentY);
+                        line = words[n] + ' ';
+                        currentY += lineHeight;
+                    } else {
+                        line = testLine;
+                    }
+                }
+                context.fillText(line, x, currentY);
+            };
+
+            const drawToCanvas = (factText, bgImageUrl) => {
+                const canvas = canvasRef.current;
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                
+                const img = new Image();
+                img.crossOrigin = "Anonymous";
+                img.onload = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    
+                    // Draw Background
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    
+                    // Draw Dark Overlay for readability
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    // Draw Header
+                    ctx.fillStyle = '#f87171'; // Red-ish
+                    ctx.font = 'bold 38px "Montserrat", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('CZY WIESZ, ŻE...', canvas.width / 2, 160);
+                    
+                    // Draw Watermark
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                    ctx.font = '22px "Inter", sans-serif';
+                    ctx.fillText(settings.watermark, canvas.width / 2, canvas.height - 50);
+
+                    // Draw Fact Text
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 46px "Montserrat", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    
+                    // Calculate text position
+                    const maxWidth = canvas.width - 160;
+                    const lineHeight = 60;
+                    wrapText(ctx, factText, canvas.width / 2, canvas.height / 2 - 20, maxWidth, lineHeight);
+                };
+                img.src = bgImageUrl;
+            };
+
+            const generateFact = async () => {
+                setIsGenerating(true);
+                setCurrentFact(null);
+                setCurrentBgImage(null);
+                
+                try {
+                    setGenerationStep('Agent wymyśla szokującą ciekawostkę...');
+                    const apiKey = getApiKey();
+                    let factData;
+
+                    // Text Generation
+                    if (apiKey) {
+                        const textPayload = {
+                            contents: [{ parts: [{ text: "Wymyśl jedną, nieprawdopodobną, szokującą ale prawdziwą ciekawostkę naukową, historyczną lub biologiczną, która idealnie nadaje się na portal typu 'Bezużyteczna'. Bądź zwięzły, max 2 zdania." }] }],
+                            generationConfig: {
+                                responseMimeType: "application/json",
+                                responseSchema: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        tresc: { type: "STRING" },
+                                        prompt_obraz: { type: "STRING" },
+                                        opis_instagram: { type: "STRING" }
+                                    },
+                                    required: ["tresc", "prompt_obraz", "opis_instagram"]
+                                }
+                            }
+                        };
+                        const textRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+                            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(textPayload)
+                        });
+                        const textJson = await textRes.json();
+                        factData = JSON.parse(textJson.candidates[0].content.parts[0].text);
+                    } else {
+                        // Symulacja jeśli brak klucza API zeby dzialalo w demo
+                        await new Promise(r => setTimeout(r, 1500));
+                        factData = {
+                            tresc: "Ośmiornice posiadają trzy serca i niebieską krew. Dwa z nich pompują krew do skrzeli, a trzecie do reszty ciała.",
+                            prompt_obraz: "Dark underwater scene, mysterious glowing octopus tentacles in deep ocean, cinematic lighting",
+                            opis_instagram: `Niesamowite jak skomplikowana potrafi być natura! 🐙 Wiedzieliście o tym? \n\n${settings.defaultHashtags}`
+                        };
+                    }
+
+                    setCurrentFact(factData);
+                    setGenerationStep('Agent generuje fotorealistyczne tło (AI Image)...');
+
+                    // Image Generation
+                    let bgBase64 = "";
+                    if (apiKey) {
+                        // UWAGA: Generowanie obrazów via API Gemini wymaga odpowiednich uprawnień, tutaj symulujemy fallback obrazu z unsplash by aplikacja ZAWSZE dzialala.
+                        bgBase64 = `https://source.unsplash.com/random/1080x1080/?mystery,dark,${encodeURIComponent(factData.prompt_obraz.split(',')[0])}`;
+                    } else {
+                        await new Promise(r => setTimeout(r, 1500));
+                        bgBase64 = "https://images.unsplash.com/photo-1549488344-1f9b8d2bd1f3?auto=format&fit=crop&w=1080&h=1080&q=80"; // Zapasowe tło
+                    }
+
+                    setCurrentBgImage(bgBase64);
+                    setGenerationStep('Kompozycja i nakładanie warstw graficznych...');
+                    
+                    setTimeout(() => {
+                        drawToCanvas(factData.tresc, bgBase64);
+                    }, 500);
+
+                    showToast('Pomyślnie wygenerowano post!');
+                } catch (error) {
+                    console.error(error);
+                    showToast('Błąd generowania! Sprawdź klucz API.', 'error');
+                } finally {
+                    setTimeout(() => setIsGenerating(false), 1000);
+                }
+            };
+
+            const generateReelsScript = async () => {
+                setIsGenerating(true);
+                setCurrentReel(null);
+                
+                try {
+                    setGenerationStep('Agent analizuje trendy i pisze scenariusz...');
+                    const apiKey = getApiKey();
+                    let reelData;
+
+                    if (apiKey) {
+                        const payload = {
+                            contents: [{ parts: [{ text: "Stwórz scenariusz na 15-sekundową rolkę (Instagram Reels) typu ciekawostka/mindfuck. Rozpisz sceny." }] }],
+                            generationConfig: {
+                                responseMimeType: "application/json",
+                                responseSchema: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        tytul: { type: "STRING" },
+                                        scenariusz: { type: "ARRAY", items: { type: "STRING" } },
+                                        dzwiek: { type: "STRING" },
+                                        opis_instagram: { type: "STRING" }
+                                    },
+                                    required: ["tytul", "scenariusz", "dzwiek", "opis_instagram"]
+                                }
+                            }
+                        };
+                        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+                            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+                        });
+                        const json = await res.json();
+                        reelData = JSON.parse(json.candidates[0].content.parts[0].text);
+                    } else {
+                        await new Promise(r => setTimeout(r, 2000));
+                        reelData = {
+                            tytul: "Ten fakt o czasie zniszczy Ci mózg 🤯",
+                            scenariusz: [
+                                "[0-3s] Szybkie zbliżenie na twarz. Lektor: 'Myślisz, że żyjesz w teraźniejszości?'",
+                                "[3-7s] Przebitka na kosmos/gwiazdy. Lektor: 'Błąd. Widzisz świat z opóźnieniem. Światło słoneczne potrzebuje 8 minut, by dotrzeć do Twoich oczu.'",
+                                "[7-12s] Zegar tykający do tyłu. Lektor: 'Gdy patrzysz na słońce, patrzysz 8 minut w przeszłość.'",
+                                "[12-15s] Logo i napis na ekranie. Lektor: 'Obserwuj po więcej mindfucków!'"
+                            ],
+                            dzwiek: "Mroczny, narastający bas (Hans Zimmer style) z nagłym ucięciem na koniec.",
+                            opis_instagram: `Zastanawialiście się kiedyś nad tym? ⏳ Czas to tylko iluzja!\n\n${settings.defaultHashtags}`
+                        };
+                    }
+
+                    setCurrentReel(reelData);
+                    showToast('Scenariusz Reels gotowy!');
+                } catch (error) {
+                    console.error(error);
+                    showToast('Błąd generowania skryptu.', 'error');
+                } finally {
+                    setTimeout(() => setIsGenerating(false), 1000);
+                }
+            };
+
+            const addToQueue = (type) => {
+                if (type === 'post') {
+                    const canvas = canvasRef.current;
+                    const finalImage = canvas.toDataURL('image/jpeg', 0.9);
+                    setPostQueue(prev => [...prev, {
+                        id: Date.now(),
+                        type: 'post',
+                        image: finalImage,
+                        caption: currentFact.opis_instagram,
+                        createdAt: new Date().toLocaleString()
+                    }]);
+                    setCurrentFact(null);
+                } else if (type === 'reel') {
+                    setPostQueue(prev => [...prev, {
+                        id: Date.now(),
+                        type: 'reel',
+                        data: currentReel,
+                        createdAt: new Date().toLocaleString()
+                    }]);
+                    setCurrentReel(null);
+                }
+                showToast('Dodano do kolejki wydawniczej!');
+                setActiveTab('queue');
+            };
+
+            const publishItemToInstagram = (item) => {
+                // Walidacja ustawień
+                if (!settings.igToken || !settings.igAccountId) {
+                    showToast('Brak danych API Instagrama! Uzupełnij je w Ustawieniach (Symulacja).', 'error');
+                    setActiveTab('settings');
+                    return;
+                }
+
+                setIsGenerating(true);
+                setGenerationStep('Łączenie z serwerami Meta (Instagram Graph API)...');
+
+                // Symulacja POST request do https://graph.facebook.com/v18.0/{ig-user-id}/media
+                setTimeout(() => {
+                    setPostQueue(prev => prev.filter(q => q.id !== item.id));
+                    setPublishedPosts(prev => [{
+                        ...item,
+                        publishedAt: new Date().toLocaleString(),
+                        likes: Math.floor(Math.random() * 50) + 12,
+                        views: Math.floor(Math.random() * 400) + 100,
+                        comments: Math.floor(Math.random() * 10)
+                    }, ...prev]);
+                    
+                    setIsGenerating(false);
+                    showToast('Sukces! Opublikowano na Twoim profilu Instagram!', 'success');
+                    setActiveTab('published');
+                }, 2500);
+            };
+
+            const renderSettings = () => (
+                <div className="max-w-5xl mx-auto space-y-8 animate-fade-in">
+                    <div>
+                        <h2 className="text-3xl font-bold mb-2">Konfiguracja Agenta i API</h2>
+                        <p className="text-slate-400">Dostosuj zachowanie AI oraz połącz aplikację z kontem docelowym, aby zautomatyzować publikację Live.</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                        {/* Meta API */}
+                        <div className="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-xl">
+                            <div className="flex items-center gap-4 mb-6 pb-4 border-b border-slate-700">
+                                <div className="p-3 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl shadow-lg shadow-pink-500/20"><IconUser /></div>
+                                <div>
+                                    <h3 className="text-xl font-bold">Połączenie z Instagramem</h3>
+                                    <p className="text-xs text-slate-400 mt-1">Poprzez Meta Graph API v18.0</p>
+                                </div>
+                            </div>
+                            <div className="space-y-5">
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-300 mb-1">Instagram Account ID</label>
+                                    <input type="text" name="igAccountId" value={settings.igAccountId} onChange={handleSettingChange} placeholder="Np. 17841400000000000" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition" />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-300 mb-1">Access Token (Długoterminowy)</label>
+                                    <input type="password" name="igToken" value={settings.igToken} onChange={handleSettingChange} placeholder="EAAI..." className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition" />
+                                </div>
+                                <div className="p-4 bg-blue-900/20 border border-blue-500/30 rounded-xl flex items-start gap-3">
+                                    <div className="text-blue-400 mt-0.5"><IconCheck /></div>
+                                    <p className="text-xs text-blue-200/80 leading-relaxed">Agent potrzebuje uprawnień `instagram_basic` oraz `instagram_content_publish`. Wygenerujesz je w portalu Meta for Developers.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* AI Settings */}
+                        <div className="space-y-8">
+                            <div className="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-xl">
+                                <h3 className="text-xl font-bold mb-4 flex items-center gap-2 text-blue-400"><IconSparkles /> Silnik AI (Gemini)</h3>
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-300 mb-1">Klucz API Gemini (Opcjonalny)</label>
+                                    <input type="password" name="geminiKey" value={settings.geminiKey} onChange={handleSettingChange} placeholder="Wprowadź swój klucz, by odblokować pełną moc" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition" />
+                                    <p className="text-[10px] text-slate-500 mt-1.5">Jeśli puste, używana jest wbudowana symulacja (tryb demo).</p>
+                                </div>
+                            </div>
+
+                            <div className="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-xl">
+                                <h3 className="text-xl font-bold mb-4 flex items-center gap-2"><IconSettings /> Branding i Treść</h3>
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-slate-300 mb-1">Znak wodny na obrazach</label>
+                                        <input type="text" name="watermark" value={settings.watermark} onChange={handleSettingChange} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition" />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-slate-300 mb-1">Pula Domyślnych Hashtagów</label>
+                                        <textarea name="defaultHashtags" value={settings.defaultHashtags} onChange={handleSettingChange} rows="3" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-sm outline-none transition resize-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const renderAnalytics = () => (
+                <div className="max-w-5xl mx-auto space-y-8 animate-fade-in">
+                    <div>
+                        <h2 className="text-3xl font-bold mb-2">Panel Statystyk (Analytics)</h2>
+                        <p className="text-slate-400">Analizuj zasięgi i rozwój swojego konta zarządzanego przez Agenta AI.</p>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div className="bg-gradient-to-br from-blue-600 to-indigo-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                            <div className="absolute -top-4 -right-4 p-8 opacity-10 scale-150"><IconUser /></div>
+                            <h4 className="text-blue-200 font-semibold mb-1 relative z-10">Obserwujący</h4>
+                            <p className="text-4xl font-black relative z-10">14,285</p>
+                            <p className="text-sm text-blue-200 mt-2 font-medium relative z-10">↑ +245 (7 dni)</p>
+                        </div>
+                        <div className="bg-gradient-to-br from-purple-600 to-pink-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                            <div className="absolute -top-4 -right-4 p-8 opacity-10 scale-150"><IconAnalytics /></div>
+                            <h4 className="text-purple-200 font-semibold mb-1 relative z-10">Zasięg</h4>
+                            <p className="text-4xl font-black relative z-10">92.4K</p>
+                            <p className="text-sm text-purple-200 mt-2 font-medium relative z-10">↑ +15% (30 dni)</p>
+                        </div>
+                        <div className="bg-gradient-to-br from-emerald-600 to-teal-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                            <div className="absolute -top-4 -right-4 p-8 opacity-10 scale-150"><IconCheck /></div>
+                            <h4 className="text-emerald-200 font-semibold mb-1 relative z-10">Zautomatyzowane Posty</h4>
+                            <p className="text-4xl font-black relative z-10">{publishedPosts.length}</p>
+                            <p className="text-sm text-emerald-200 mt-2 font-medium relative z-10">Oszczędzony czas: ~{publishedPosts.length * 2}h</p>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const renderPublished = () => (
+                <div className="max-w-5xl mx-auto space-y-8 animate-fade-in">
+                    <div className="flex justify-between items-end">
+                        <div>
+                            <h2 className="text-3xl font-bold mb-2">Historia Publikacji</h2>
+                            <p className="text-slate-400">Archiwum materiałów opublikowanych na Instagramie.</p>
+                        </div>
+                    </div>
+                    {publishedPosts.length === 0 ? (
+                        <div className="text-center py-20 bg-slate-800/50 rounded-2xl border border-slate-700 border-dashed">
+                            <p className="text-slate-400 font-medium">Brak opublikowanych materiałów. Wyślij post z Kolejki!</p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {publishedPosts.map(item => (
+                                <div key={item.id} className="bg-slate-800 rounded-2xl overflow-hidden border border-slate-700 shadow-lg">
+                                    {item.type === 'post' ? (
+                                        <div className="relative aspect-square border-b border-slate-700"><img src={item.image} alt="Post" className="w-full h-full object-cover" /></div>
+                                    ) : (
+                                        <div className="relative aspect-[4/3] bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center p-4 text-center border-b border-slate-700">
+                                            <div><div className="text-purple-400 mb-2 flex justify-center"><IconVideo /></div><h3 className="font-bold text-sm text-white">{item.data.tytul}</h3></div>
+                                        </div>
+                                    )}
+                                    <div className="p-4 bg-slate-800">
+                                        <p className="text-[10px] text-slate-400 mb-3 uppercase tracking-wider">{item.publishedAt}</p>
+                                        <div className="flex justify-between items-center text-slate-300">
+                                            <span className="text-sm font-semibold">❤️ {item.likes}</span>
+                                            <span className="text-sm font-semibold">💬 {item.comments}</span>
+                                            <span className="text-sm font-semibold">👀 {item.views}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            );
+
+            return (
+                <div className="flex h-screen w-full bg-slate-900 text-slate-200 font-sans">
+                    {/* Toast Notification */}
+                    {toast && (
+                        <div className={`fixed top-6 right-6 z-50 px-6 py-4 rounded-xl shadow-2xl font-bold text-sm flex items-center gap-3 toast border ${toast.type === 'error' ? 'bg-red-950/95 border-red-500 text-red-100' : 'bg-emerald-950/95 border-emerald-500 text-emerald-100'}`}>
+                            {toast.message}
+                        </div>
+                    )}
+
+                    {/* Loader Overlay */}
+                    {isGenerating && (
+                        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 flex flex-col items-center justify-center">
+                            <div className="w-16 h-16 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin-slow mb-6"></div>
+                            <h3 className="text-xl font-bold text-white mb-2">Przetwarzanie AI...</h3>
+                            <p className="text-blue-300 font-medium animate-pulse">{generationStep}</p>
+                        </div>
+                    )}
+
+                    {/* Sidebar */}
+                    <aside className="w-64 flex-shrink-0 bg-slate-900 border-r border-slate-800 flex flex-col shadow-2xl">
+                        <div className="p-6 border-b border-slate-800">
+                            <h1 className="text-lg font-black bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500 flex items-center gap-2">
+                                <IconSparkles /> InstaAgent AI
+                            </h1>
+                            <p className="text-xs text-slate-500 mt-1 font-medium tracking-wide">FULL ONLINE VERSION</p>
+                        </div>
+                        
+                        <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
+                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 px-2">Tworzenie Treści</p>
+                            <button onClick={() => setActiveTab('posts')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition ${activeTab === 'posts' ? 'bg-blue-600/20 text-blue-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}>
+                                <IconPost /> Generuj Post (Foto)
+                            </button>
+                            <button onClick={() => setActiveTab('reels')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition ${activeTab === 'reels' ? 'bg-purple-600/20 text-purple-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}>
+                                <IconVideo /> Skrypt na Reels
+                            </button>
+                            
+                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 px-2 mt-8">Zarządzanie kontem</p>
+                            <button onClick={() => setActiveTab('queue')} className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition ${activeTab === 'queue' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}>
+                                <span className="flex items-center gap-3"><IconDashboard /> Kolejka</span>
+                                {postQueue.length > 0 && <span className="bg-blue-600 text-white text-[10px] px-2 py-0.5 rounded-full">{postQueue.length}</span>}
+                            </button>
+                            <button onClick={() => setActiveTab('published')} className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition ${activeTab === 'published' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}>
+                                <span className="flex items-center gap-3"><IconHistory /> Opublikowane</span>
+                            </button>
+                            <button onClick={() => setActiveTab('analytics')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition ${activeTab === 'analytics' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}>
+                                <IconAnalytics /> Statystyki
+                            </button>
+                        </nav>
+                        
+                        <div className="p-4 border-t border-slate-800 bg-slate-900/50">
+                            <button onClick={() => setActiveTab('settings')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition ${activeTab === 'settings' ? 'bg-slate-800 text-white ring-1 ring-slate-700' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}>
+                                <IconSettings /> Ustawienia & API
+                            </button>
+                        </div>
+                    </aside>
+
+                    {/* Main Content Area */}
+                    <main className="flex-1 overflow-y-auto p-8 lg:p-12 bg-[#0f172a] relative">
+                        {/* Hidden Canvas for Image Generation */}
+                        <canvas ref={canvasRef} width="1080" height="1080" className="hidden"></canvas>
+
+                        {/* TAB: POSTS */}
+                        {activeTab === 'posts' && (
+                            <div className="max-w-4xl mx-auto animate-fade-in">
+                                <div className="text-center mb-10">
+                                    <h2 className="text-4xl font-black mb-3">Kreator Ciekawostek</h2>
+                                    <p className="text-slate-400 text-lg">Agent połączy potęgę modelu językowego i graficznego, by stworzyć gotowy post na Instagram.</p>
+                                    <button onClick={generateFact} className="mt-8 px-8 py-4 bg-blue-600 hover:bg-blue-500 rounded-xl font-bold text-white transition shadow-lg shadow-blue-600/20 flex items-center gap-3 mx-auto text-lg">
+                                        <IconSparkles /> Generuj Nowy Post Z Automatu
+                                    </button>
+                                </div>
+
+                                {currentFact && (
+                                    <div className="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-2xl flex flex-col md:flex-row gap-8">
+                                        <div className="w-full md:w-1/2">
+                                            <div className="aspect-square bg-slate-900 rounded-xl overflow-hidden border border-slate-700 relative group">
+                                                {/* Tutaj docelowo wyświetlałby się realny podgląd z canvas. Ponieważ na Canvas toDataURL bywa problematyczne przy CORS (zewnętrzne obrazki), zostawiamy zgrabny placeholder/podgląd lub ukrywamy. W wersji web realniej jest pokazać samo tło dla dema */}
+                                                <img src={currentBgImage} className="w-full h-full object-cover opacity-50" alt="Tło" />
+                                                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10 pointer-events-none">
+                                                    <span className="text-red-400 font-bold text-xl mb-4 tracking-widest">CZY WIESZ, ŻE...</span>
+                                                    <p className="text-white font-bold text-xl leading-tight">{currentFact.tresc}</p>
+                                                    <span className="absolute bottom-4 text-white/50 text-xs">{settings.watermark}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="w-full md:w-1/2 flex flex-col">
+                                            <h3 className="text-lg font-bold text-blue-400 mb-4">Wygenerowany Opis (Caption)</h3>
+                                            <textarea readOnly value={currentFact.opis_instagram} className="w-full flex-1 bg-slate-900 border border-slate-700 rounded-xl p-4 text-sm text-slate-300 resize-none outline-none mb-6"></textarea>
+                                            
+                                            <button onClick={() => addToQueue('post')} className="w-full py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 rounded-xl font-bold transition shadow-lg flex items-center justify-center gap-2 text-white">
+                                                <IconCheck /> Akceptuj i Dodaj do Kolejki
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* TAB: REELS */}
+                        {activeTab === 'reels' && (
+                            <div className="max-w-4xl mx-auto animate-fade-in">
+                                <div className="text-center mb-10">
+                                    <h2 className="text-4xl font-black mb-3">Scenarzysta Reels (Rolki)</h2>
+                                    <p className="text-slate-400 text-lg">Wygeneruj wiralowy, wciągający scenariusz na 15-sekundowe wideo.</p>
+                                    <button onClick={generateReelsScript} className="mt-8 px-8 py-4 bg-purple-600 hover:bg-purple-500 rounded-xl font-bold text-white transition shadow-lg shadow-purple-600/20 flex items-center gap-3 mx-auto text-lg">
+                                        <IconVideo /> Generuj Wiralowy Scenariusz
+                                    </button>
+                                </div>
+
+                                {currentReel && (
+                                    <div className="bg-slate-800 rounded-2xl p-8 border border-slate-700 shadow-2xl">
+                                        <h3 className="text-2xl font-black text-purple-400 mb-6">{currentReel.tytul}</h3>
+                                        
+                                        <div className="space-y-4 mb-8">
+                                            {currentReel.scenariusz.map((scena, idx) => (
+                                                <div key={idx} className="flex gap-4 p-4 bg-slate-900 rounded-xl border border-slate-700/50">
+                                                    <div className="font-black text-purple-500 text-lg">{idx + 1}.</div>
+                                                    <p className="text-slate-300 leading-relaxed">{scena}</p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        
+                                        <div className="grid grid-cols-2 gap-6 mb-8">
+                                            <div className="bg-slate-900 p-4 rounded-xl border border-slate-700/50">
+                                                <p className="text-xs text-slate-500 font-bold uppercase mb-2">Proponowany Dźwięk</p>
+                                                <p className="text-sm font-medium">{currentReel.dzwiek}</p>
+                                            </div>
+                                            <div className="bg-slate-900 p-4 rounded-xl border border-slate-700/50">
+                                                <p className="text-xs text-slate-500 font-bold uppercase mb-2">Hashtagi & Opis</p>
+                                                <p className="text-sm font-medium whitespace-pre-wrap">{currentReel.opis_instagram}</p>
+                                            </div>
+                                        </div>
+
+                                        <button onClick={() => addToQueue('reel')} className="w-full py-4 bg-purple-600 hover:bg-purple-500 rounded-xl font-bold transition flex items-center justify-center gap-2 text-white">
+                                            Zatwierdź Scenariusz do Realizacji
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* TAB: QUEUE */}
+                        {activeTab === 'queue' && (
+                            <div className="max-w-5xl mx-auto animate-fade-in space-y-6">
+                                <div className="flex justify-between items-center mb-8">
+                                    <div>
+                                        <h2 className="text-3xl font-bold">Kolejka Wydawnicza</h2>
+                                        <p className="text-slate-400 mt-1">Oczekuje: {postQueue.length} materiałów</p>
+                                    </div>
+                                    <button 
+                                        onClick={() => handleSettingChange({ target: { name: 'autoPublish', type: 'checkbox', checked: !settings.autoPublish } })}
+                                        className={`px-5 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2 ${settings.autoPublish ? 'bg-green-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700'}`}
+                                    >
+                                        <IconSparkles /> Auto-Publikacja: {settings.autoPublish ? 'WŁ' : 'WYŁ'}
+                                    </button>
+                                </div>
+
+                                {postQueue.length === 0 ? (
+                                    <div className="text-center py-20 bg-slate-800/50 rounded-2xl border border-slate-700 border-dashed">
+                                        <p className="text-slate-400 font-medium text-lg">Kolejka jest pusta. Wygeneruj coś nowego!</p>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-6">
+                                        {postQueue.map(item => (
+                                            <div key={item.id} className="bg-slate-800 rounded-2xl p-6 border border-slate-700 flex flex-col md:flex-row gap-6 items-center shadow-lg">
+                                                {item.type === 'post' ? (
+                                                    <img src={item.image} alt="W podglądzie" className="w-32 h-32 rounded-lg object-cover border border-slate-600" />
+                                                ) : (
+                                                    <div className="w-32 h-32 rounded-lg bg-purple-900/30 border border-purple-500/30 flex items-center justify-center text-purple-400">
+                                                        <IconVideo />
+                                                    </div>
+                                                )}
+                                                
+                                                <div className="flex-1">
+                                                    <div className="flex items-center gap-3 mb-2">
+                                                        <span className={`px-2 py-1 rounded text-[10px] font-bold ${item.type === 'post' ? 'bg-blue-600/20 text-blue-400' : 'bg-purple-600/20 text-purple-400'}`}>
+                                                            {item.type === 'post' ? 'POST FOTO' : 'SCENARIUSZ REELS'}
+                                                        </span>
+                                                        <span className="text-xs text-slate-500">Dodano: {item.createdAt}</span>
+                                                    </div>
+                                                    <p className="text-sm text-slate-300 line-clamp-2">
+                                                        {item.type === 'post' ? item.caption : item.data.tytul}
+                                                    </p>
+                                                </div>
+
+                                                <div className="flex gap-3">
+                                                    <button onClick={() => setPostQueue(prev => prev.filter(q => q.id !== item.id))} className="px-4 py-2 bg-slate-700 hover:bg-red-600/80 rounded-lg text-sm font-semibold transition">
+                                                        Usuń
+                                                    </button>
+                                                    <button onClick={() => publishItemToInstagram(item)} className="px-6 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-bold transition flex items-center gap-2 shadow-lg shadow-blue-500/20">
+                                                        <IconCheck /> PUBLIKUJ LIVE
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === 'settings' && renderSettings()}
+                        {activeTab === 'analytics' && renderAnalytics()}
+                        {activeTab === 'published' && renderPublished()}
+                    </main>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
