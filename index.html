@@ -2,8 +2,8 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Instagram AI Agent</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>InstaAgentAI - Wersja Rozszerzona (Viral & Video)</title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -22,7 +22,7 @@
         body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f1f5f9; margin: 0; overflow: hidden; }
         
         /* Custom Scrollbar */
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #0f172a; }
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #475569; }
@@ -36,6 +36,21 @@
 
         @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
         .toast { animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        
+        @keyframes zoomIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .modal-animate { animation: zoomIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        .reel-text-pop { animation: zoomIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        
+        /* Range Slider Styling */
+        input[type=range] { -webkit-appearance: none; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: #ffffff; cursor: pointer; margin-top: -6px; box-shadow: 0 0 10px rgba(0,0,0,0.5); }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: #475569; border-radius: 2px; }
+
+        /* NOWE STYLE - iPhone Frame & Custom UI */
+        .phone-frame { border: 10px solid #1e293b; border-radius: 36px; position: relative; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); overflow: hidden; background: #000; }
+        .phone-notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 100px; height: 24px; background: #1e293b; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; z-index: 50; }
+        .glass-panel { background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.05); }
     </style>
 </head>
 <body>
@@ -44,7 +59,6 @@
     <script type="text/babel">
         const { useState, useEffect, useRef } = React;
 
-        // --- Icons ---
         const IconPost = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>;
         const IconVideo = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>;
         const IconDashboard = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>;
@@ -54,620 +68,748 @@
         const IconHistory = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v5h5"></path><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"></path><polyline points="12 7 12 12 15 15"></polyline></svg>;
         const IconCheck = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>;
         const IconUser = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>;
+        const IconMenu = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>;
+        const IconClose = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>;
+        const IconUpload = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>;
+        const IconTrash = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>;
+        const IconDownload = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>;
+        const IconDraft = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>;
+        const IconPlay = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>;
+        const IconHashtag = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line><line x1="10" y1="3" x2="8" y2="21"></line><line x1="16" y1="3" x2="14" y2="21"></line></svg>;
+        const IconMessageCircle = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>;
+        const IconTrendingUp = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>;
+        const IconStory = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><circle cx="12" cy="14" r="4"></circle><line x1="12" y1="6" x2="12" y2="6.01"></line></svg>;
+        
+        // Nowe Ikony
+        const IconCalendar = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>;
+        const IconInbox = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>;
+        const IconSpy = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="2"></circle><path d="M22 12c-2.66 4.67-6.67 7-10 7s-7.33-2.33-10-7c2.66-4.67 6.67-7 10-7s7.33 2.33 10 7z"></path></svg>;
+        const IconHandshake = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 11l4-4c1.1-1.1 2.9-1.1 4 0s1.1 2.9 0 4l-4 4"></path><path d="M5 19l4-4"></path><path d="M19 5l-4 4"></path><path d="M9 9l-4 4c-1.1 1.1-1.1 2.9 0 4s2.9 1.1 4 0l4-4"></path></svg>;
+        const IconLayers = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>;
+        const IconMusic = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>;
 
         function App() {
             const [activeTab, setActiveTab] = useState('posts');
             const [isGenerating, setIsGenerating] = useState(false);
             const [generationStep, setGenerationStep] = useState('');
             const [toast, setToast] = useState(null);
+            const [isSidebarOpen, setIsSidebarOpen] = useState(false);
             
-            // App Settings & Configuration State
             const [settings, setSettings] = useState(() => {
-                const saved = localStorage.getItem('instaAgentSettings');
+                const saved = localStorage.getItem('instaAgentSettingsV3');
                 return saved ? JSON.parse(saved) : {
-                    geminiKey: '',
-                    igToken: '',
-                    igAccountId: '',
-                    watermark: '@CiekawostkiCodzienne',
-                    defaultHashtags: '#ciekawostki #wiedza #nauka #fakt #szok',
-                    autoPublish: false
+                    geminiKey: '', igToken: '', igAccountId: '',
+                    tiktokKey: '', ytKey: '',
+                    watermark: '@TwójProfil', brandLogo: null,
+                    defaultHashtags: '#ciekawostki #wiedza', autoPublish: false, theme: 'blue'
                 };
             });
+            const [draftSettings, setDraftSettings] = useState(settings);
 
-            useEffect(() => {
-                localStorage.setItem('instaAgentSettings', JSON.stringify(settings));
-            }, [settings]);
-            
-            // Post State
+            const getThemeClasses = () => {
+                switch(settings.theme) {
+                    case 'purple': return { main: 'bg-purple-600 hover:bg-purple-500', text: 'text-purple-400', shadow: 'shadow-purple-600/20', fromTo: 'from-purple-400 to-pink-500', fromToBg: 'from-purple-600 to-pink-600', accent: 'bg-pink-500' };
+                    case 'emerald': return { main: 'bg-emerald-600 hover:bg-emerald-500', text: 'text-emerald-400', shadow: 'shadow-emerald-600/20', fromTo: 'from-emerald-400 to-teal-500', fromToBg: 'from-emerald-600 to-teal-600', accent: 'bg-teal-500' };
+                    case 'orange': return { main: 'bg-orange-600 hover:bg-orange-500', text: 'text-orange-400', shadow: 'shadow-orange-600/20', fromTo: 'from-orange-400 to-red-500', fromToBg: 'from-orange-600 to-red-600', accent: 'bg-red-500' };
+                    default: return { main: 'bg-blue-600 hover:bg-blue-500', text: 'text-blue-400', shadow: 'shadow-blue-600/20', fromTo: 'from-blue-400 to-purple-500', fromToBg: 'from-blue-600 to-indigo-600', accent: 'bg-indigo-500' };
+                }
+            };
+            const theme = getThemeClasses();
+
             const [currentFact, setCurrentFact] = useState(null);
             const [currentBgImage, setCurrentBgImage] = useState(null);
+            const [textSize, setTextSize] = useState(46);
+            const [postMood, setPostMood] = useState('szokujący');
+            const [activeVariation, setActiveVariation] = useState('A'); // Nowa funkcja: Wariacje A/B/C
+            const [isBgRemoved, setIsBgRemoved] = useState(false);
+            const [smartHashtags, setSmartHashtags] = useState(""); // Nowa funkcja
+
             const [postQueue, setPostQueue] = useState([]);
-            const [publishedPosts, setPublishedPosts] = useState([]);
+            const [previewModal, setPreviewModal] = useState(null);
             
-            // Reels State
             const [currentReel, setCurrentReel] = useState(null);
+            const [isPlayingReel, setIsPlayingReel] = useState(false);
+            const [activeSceneIndex, setActiveSceneIndex] = useState(0);
+            
+            // STORY MAKER STATE
+            const [currentStory, setCurrentStory] = useState(null);
+            const [isPlayingStory, setIsPlayingStory] = useState(false);
+            const [activeStoryIndex, setActiveStoryIndex] = useState(0);
+
+            const [comments, setComments] = useState([
+                { id: 1, user: 'ania_k', text: 'Wow, nie wiedziałam o tym! Skąd wy to bierzecie?', post: 'Kosmiczna ciekawostka', reply: '', status: 'pending' },
+                { id: 2, user: 'tomasz_xyz', text: 'Fake news. Nigdy nie widziałem niesporczaka.', post: 'Biologia oceaniczna', reply: '', status: 'pending' }
+            ]);
+
+            // DM AUTO-RESPONDER STATE
+            const [dmRules, setDmRules] = useState([
+                { id: 1, keyword: 'LINK', response: 'Hej! Oto link do mojego darmowego e-booka: https://mojastrona.pl', active: true },
+                { id: 2, keyword: 'CENA', response: 'Wszystkie pakiety znajdziesz w Bio na profilu. Pozdrawiam!', active: false }
+            ]);
+
+            // SZPIEG KONKURENCJI STATE
+            const [competitorInput, setCompetitorInput] = useState('');
+            const [spyResults, setSpyResults] = useState(null);
+
+            // COLLABS STATE
+            const collabsMock = [
+                { user: '@wiedza_daily', followers: '12K', match: '98%', status: 'Napisz DM' },
+                { user: '@ciekawostki.tech', followers: '15K', match: '85%', status: 'Oczekuje' }
+            ];
+
+            const trendsMock = [
+                { id: 1, topic: '#SztucznaInteligencja', source: 'Twitter (X)', volume: '50K' },
+                { id: 2, topic: 'Zorza Polarna Polska', source: 'Google Trends', volume: '100K+' },
+                { id: 3, topic: '#MarsMission', source: 'Instagram', volume: '25K' }
+            ];
 
             const canvasRef = useRef(null);
+            const videoRefs = useRef({});
+            const storyVideoRefs = useRef({});
 
-            // Pobieranie API Key (Canvas wewnętrznie nie wymaga dla podstawowych, ale pozwalamy na własny)
             const getApiKey = () => settings.geminiKey || ""; 
+            const showToast = (message, type = 'success') => { setToast({ message, type }); setTimeout(() => setToast(null), 4000); };
 
-            const showToast = (message, type = 'success') => {
-                setToast({ message, type });
-                setTimeout(() => setToast(null), 4000);
-            };
-
-            const handleSettingChange = (e) => {
-                const { name, value, type, checked } = e.target;
-                setSettings(prev => ({
-                    ...prev,
-                    [name]: type === 'checkbox' ? checked : value
-                }));
+            const saveSettings = () => {
+                setSettings(draftSettings);
+                localStorage.setItem('instaAgentSettingsV3', JSON.stringify(draftSettings));
+                showToast('Ustawienia zapisane!');
             };
 
             const wrapText = (context, text, x, y, maxWidth, lineHeight) => {
                 const words = text.split(' ');
                 let line = '';
                 let currentY = y;
-
                 for(let n = 0; n < words.length; n++) {
                     const testLine = line + words[n] + ' ';
                     const metrics = context.measureText(testLine);
-                    const testWidth = metrics.width;
-                    if (testWidth > maxWidth && n > 0) {
+                    if (metrics.width > maxWidth && n > 0) {
                         context.fillText(line, x, currentY);
                         line = words[n] + ' ';
                         currentY += lineHeight;
-                    } else {
-                        line = testLine;
-                    }
+                    } else { line = testLine; }
                 }
                 context.fillText(line, x, currentY);
             };
 
-            const drawToCanvas = (factText, bgImageUrl) => {
-                const canvas = canvasRef.current;
-                if (!canvas) return;
-                const ctx = canvas.getContext('2d');
+            useEffect(() => {
+                if (currentFact && currentBgImage) {
+                    const canvas = canvasRef.current;
+                    if (!canvas) return;
+                    const ctx = canvas.getContext('2d');
+                    const img = new Image();
+                    img.crossOrigin = "Anonymous";
+                    img.onload = () => {
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        
+                        if (isBgRemoved) ctx.fillStyle = 'rgba(15, 23, 42, 0.9)'; 
+                        else ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                        ctx.fillStyle = settings.theme === 'orange' ? '#f97316' : settings.theme === 'emerald' ? '#10b981' : settings.theme === 'purple' ? '#a855f7' : '#ef4444'; 
+                        ctx.font = 'bold 38px "Montserrat", sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(postMood === 'zabawny' ? 'CZY WIESZ, ŻE...' : 'SZOKUJĄCY FAKT!', canvas.width / 2, 160);
+                        
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                        ctx.font = '22px "Inter", sans-serif';
+                        ctx.fillText(settings.watermark, canvas.width / 2, canvas.height - 50);
+
+                        if (settings.brandLogo) {
+                            ctx.fillStyle = ctx.fillStyle; 
+                            ctx.font = '20px "Inter"';
+                            ctx.fillText("[ " + settings.brandLogo + " ]", 100, 50);
+                        }
+
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = `bold ${textSize}px "Montserrat", sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        
+                        // Renderuje wariację tekstu bazując na aktywnym wariancie
+                        const textToRender = activeVariation === 'A' ? currentFact.tresc_A : activeVariation === 'B' ? currentFact.tresc_B : currentFact.tresc_C;
+                        wrapText(ctx, textToRender || currentFact.tresc_A, canvas.width / 2, canvas.height / 2 - 20, canvas.width - 160, textSize + 14);
+                    };
+                    img.src = currentBgImage;
+                }
+            }, [currentFact, currentBgImage, textSize, postMood, isBgRemoved, settings.theme, activeVariation]);
+
+            const setupSpeechSynthesis = (text, callback) => {
+                const utterance = new SpeechSynthesisUtterance(text);
                 
-                const img = new Image();
-                img.crossOrigin = "Anonymous";
-                img.onload = () => {
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                // Funkcja szukająca Zofii (Polski głos Neural, jeśli dostępny na urządzeniu np. Windows/Edge)
+                const applyZofiaVoice = () => {
+                    const voices = window.speechSynthesis.getVoices();
+                    const zofia = voices.find(v => v.name.includes('Zofia') || (v.lang.includes('pl') && v.name.includes('Neural')));
+                    const polishFallback = voices.find(v => v.lang === 'pl-PL');
                     
-                    // Draw Background
-                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    if (zofia) {
+                        utterance.voice = zofia;
+                        console.log("Znaleziono głos: " + zofia.name);
+                    } else if (polishFallback) {
+                        utterance.voice = polishFallback;
+                        console.log("Użyto zastępczego głosu PL: " + polishFallback.name);
+                    } else {
+                        utterance.lang = 'pl-PL'; 
+                    }
                     
-                    // Draw Dark Overlay for readability
-                    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-                    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-                    // Draw Header
-                    ctx.fillStyle = '#f87171'; // Red-ish
-                    ctx.font = 'bold 38px "Montserrat", sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText('CZY WIESZ, ŻE...', canvas.width / 2, 160);
-                    
-                    // Draw Watermark
-                    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-                    ctx.font = '22px "Inter", sans-serif';
-                    ctx.fillText(settings.watermark, canvas.width / 2, canvas.height - 50);
-
-                    // Draw Fact Text
-                    ctx.fillStyle = '#ffffff';
-                    ctx.font = 'bold 46px "Montserrat", sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    
-                    // Calculate text position
-                    const maxWidth = canvas.width - 160;
-                    const lineHeight = 60;
-                    wrapText(ctx, factText, canvas.width / 2, canvas.height / 2 - 20, maxWidth, lineHeight);
+                    utterance.rate = 0.9; // Idealne, wolniejsze tempo
+                    utterance.onend = callback;
+                    window.speechSynthesis.speak(utterance);
                 };
-                img.src = bgImageUrl;
+
+                if (window.speechSynthesis.getVoices().length === 0) {
+                    window.speechSynthesis.onvoiceschanged = applyZofiaVoice;
+                } else {
+                    applyZofiaVoice();
+                }
             };
 
-            const generateFact = async () => {
+            const playReelPreview = () => {
+                if (!currentReel || currentReel.sceny.length === 0) return;
+                setIsPlayingReel(true);
+                window.speechSynthesis.cancel();
+                let currentIndex = 0;
+                
+                const playNextScene = () => {
+                    if (currentIndex >= currentReel.sceny.length) { setIsPlayingReel(false); return; }
+                    setActiveSceneIndex(currentIndex);
+                    const scene = currentReel.sceny[currentIndex];
+                    if (scene.videoFile && videoRefs.current[currentIndex]) {
+                        videoRefs.current[currentIndex].currentTime = 0;
+                        videoRefs.current[currentIndex].play().catch(e => console.log(e));
+                    }
+                    let textToSpeak = scene.text.replace(/\[.*?\]/g, '').replace(/Lektor:/g, '').trim();
+
+                    if(textToSpeak) {
+                        setupSpeechSynthesis(textToSpeak, () => {
+                            if (scene.videoFile && videoRefs.current[currentIndex]) videoRefs.current[currentIndex].pause();
+                            currentIndex++; playNextScene();
+                        });
+                    } else {
+                        setTimeout(() => { currentIndex++; playNextScene(); }, scene.duration * 1000 || 2000);
+                    }
+                };
+                playNextScene();
+            };
+
+            const stopReelPreview = () => { setIsPlayingReel(false); window.speechSynthesis.cancel(); Object.values(videoRefs.current).forEach(vid => { if(vid && !vid.paused) vid.pause(); }); };
+
+            const playStoryPreview = () => {
+                if (!currentStory) return;
+                setIsPlayingStory(true);
+                let currentIdx = 0;
+                
+                const playNext = () => {
+                    if (currentIdx >= currentStory.slajdy.length) { setIsPlayingStory(false); return; }
+                    setActiveStoryIndex(currentIdx);
+                    const slide = currentStory.slajdy[currentIdx];
+                    setTimeout(() => { currentIdx++; playNext(); }, (slide.duration || 5) * 1000);
+                };
+                playNext();
+            };
+
+            const generateFact = async (trendTopic = null) => {
                 setIsGenerating(true);
                 setCurrentFact(null);
-                setCurrentBgImage(null);
                 
                 try {
-                    setGenerationStep('Agent wymyśla szokującą ciekawostkę...');
-                    const apiKey = getApiKey();
-                    let factData;
-
-                    // Text Generation
-                    if (apiKey) {
-                        const textPayload = {
-                            contents: [{ parts: [{ text: "Wymyśl jedną, nieprawdopodobną, szokującą ale prawdziwą ciekawostkę naukową, historyczną lub biologiczną, która idealnie nadaje się na portal typu 'Bezużyteczna'. Bądź zwięzły, max 2 zdania." }] }],
-                            generationConfig: {
-                                responseMimeType: "application/json",
-                                responseSchema: {
-                                    type: "OBJECT",
-                                    properties: {
-                                        tresc: { type: "STRING" },
-                                        prompt_obraz: { type: "STRING" },
-                                        opis_instagram: { type: "STRING" }
-                                    },
-                                    required: ["tresc", "prompt_obraz", "opis_instagram"]
-                                }
-                            }
-                        };
-                        const textRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-                            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(textPayload)
-                        });
-                        const textJson = await textRes.json();
-                        factData = JSON.parse(textJson.candidates[0].content.parts[0].text);
-                    } else {
-                        // Symulacja jeśli brak klucza API zeby dzialalo w demo
-                        await new Promise(r => setTimeout(r, 1500));
-                        factData = {
-                            tresc: "Ośmiornice posiadają trzy serca i niebieską krew. Dwa z nich pompują krew do skrzeli, a trzecie do reszty ciała.",
-                            prompt_obraz: "Dark underwater scene, mysterious glowing octopus tentacles in deep ocean, cinematic lighting",
-                            opis_instagram: `Niesamowite jak skomplikowana potrafi być natura! 🐙 Wiedzieliście o tym? \n\n${settings.defaultHashtags}`
-                        };
-                    }
-
-                    setCurrentFact(factData);
-                    setGenerationStep('Agent generuje fotorealistyczne tło (AI Image)...');
-
-                    // Image Generation
-                    let bgBase64 = "";
-                    if (apiKey) {
-                        // UWAGA: Generowanie obrazów via API Gemini wymaga odpowiednich uprawnień, tutaj symulujemy fallback obrazu z unsplash by aplikacja ZAWSZE dzialala.
-                        bgBase64 = `https://source.unsplash.com/random/1080x1080/?mystery,dark,${encodeURIComponent(factData.prompt_obraz.split(',')[0])}`;
-                    } else {
-                        await new Promise(r => setTimeout(r, 1500));
-                        bgBase64 = "https://images.unsplash.com/photo-1549488344-1f9b8d2bd1f3?auto=format&fit=crop&w=1080&h=1080&q=80"; // Zapasowe tło
-                    }
-
-                    setCurrentBgImage(bgBase64);
-                    setGenerationStep('Kompozycja i nakładanie warstw graficznych...');
+                    setGenerationStep('Klonowanie wariantów (A/B/C) i analiza hashtagów...');
+                    await new Promise(r => setTimeout(r, 1500));
                     
-                    setTimeout(() => {
-                        drawToCanvas(factData.tresc, bgBase64);
-                    }, 500);
-
-                    showToast('Pomyślnie wygenerowano post!');
-                } catch (error) {
-                    console.error(error);
-                    showToast('Błąd generowania! Sprawdź klucz API.', 'error');
-                } finally {
-                    setTimeout(() => setIsGenerating(false), 1000);
-                }
+                    // NEW FEATURE: Wariacje A/B/C i Niszowe Hashtagi
+                    const factData = {
+                        tresc_A: trendTopic ? `Związane z ${trendTopic}: Naukowcy właśnie odkryli przełomową właściwość, która zmienia wszystko.` : "Niesporczaki mogą przetrwać w przestrzeni kosmicznej bez tlenu i w skrajnym mrozie.",
+                        tresc_B: trendTopic ? `Czy wiesz, że ${trendTopic} jest kluczem do naszej przyszłości na Marsie?` : "Mrozy zera absolutnego to dla niesporczaków jak wakacje.",
+                        tresc_C: trendTopic ? `Szokujące dane z wczoraj: ${trendTopic} przerosło oczekiwania badaczy o 400%.` : "Ten mikroskopijny niedźwiadek wodny przetrwa wybuch supernowej.",
+                        prompt_obraz: "Microscopic space view cinematic",
+                        opis_instagram: `Tego się nie spodziewaliście! 👽 Zobaczcie co wczoraj zbadano.`,
+                    };
+                    
+                    setSmartHashtags("#niesporczak #ciekawostkinaukowe #biologia #kosmos #szokujacefakty #wiedza");
+                    setCurrentFact(factData);
+                    setActiveVariation('A');
+                    setGenerationStep('Nakładanie warstw graficznych...');
+                    await new Promise(r => setTimeout(r, 500));
+                    setCurrentBgImage("https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1080");
+                    showToast('Wygenerowano 3 warianty postu!');
+                } catch (error) { showToast('Błąd API! Symulacja.', 'error'); } finally { setIsGenerating(false); }
             };
 
             const generateReelsScript = async () => {
                 setIsGenerating(true);
-                setCurrentReel(null);
-                
                 try {
-                    setGenerationStep('Agent analizuje trendy i pisze scenariusz...');
-                    const apiKey = getApiKey();
-                    let reelData;
+                    setGenerationStep('Reżyseria Wideo AI...');
+                    await new Promise(r => setTimeout(r, 1500));
+                    setCurrentReel({
+                        tytul: "Sekret oceanu, który Cię przerazi 🌊",
+                        audio: "Creepy Deep Water Synth", // Nowość
+                        sceny: [
+                            { id: 's1', text: "Lektor: 'Znamy lepiej powierzchnię Księżyca, niż dno własnych oceanów.'", duration: 4, videoFile: null },
+                            { id: 's2', text: "Lektor: 'Aż 80% wód na naszej planecie nigdy nie zostało zbadane.'", duration: 4, videoFile: null },
+                            { id: 's3', text: "Lektor: 'Zaobserwuj profil po więcej!'", duration: 2, videoFile: null }
+                        ],
+                        opis_instagram: `Co kryje się w głębinach? 🦑\n\n#ocean #tajemnice #ciekawostki`
+                    });
+                    showToast('Scenariusz Gotowy!');
+                } catch (e) { showToast('Błąd', 'error'); } finally { setIsGenerating(false); }
+            };
 
-                    if (apiKey) {
-                        const payload = {
-                            contents: [{ parts: [{ text: "Stwórz scenariusz na 15-sekundową rolkę (Instagram Reels) typu ciekawostka/mindfuck. Rozpisz sceny." }] }],
-                            generationConfig: {
-                                responseMimeType: "application/json",
-                                responseSchema: {
-                                    type: "OBJECT",
-                                    properties: {
-                                        tytul: { type: "STRING" },
-                                        scenariusz: { type: "ARRAY", items: { type: "STRING" } },
-                                        dzwiek: { type: "STRING" },
-                                        opis_instagram: { type: "STRING" }
-                                    },
-                                    required: ["tytul", "scenariusz", "dzwiek", "opis_instagram"]
-                                }
-                            }
-                        };
-                        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-                            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-                        });
-                        const json = await res.json();
-                        reelData = JSON.parse(json.candidates[0].content.parts[0].text);
-                    } else {
-                        await new Promise(r => setTimeout(r, 2000));
-                        reelData = {
-                            tytul: "Ten fakt o czasie zniszczy Ci mózg 🤯",
-                            scenariusz: [
-                                "[0-3s] Szybkie zbliżenie na twarz. Lektor: 'Myślisz, że żyjesz w teraźniejszości?'",
-                                "[3-7s] Przebitka na kosmos/gwiazdy. Lektor: 'Błąd. Widzisz świat z opóźnieniem. Światło słoneczne potrzebuje 8 minut, by dotrzeć do Twoich oczu.'",
-                                "[7-12s] Zegar tykający do tyłu. Lektor: 'Gdy patrzysz na słońce, patrzysz 8 minut w przeszłość.'",
-                                "[12-15s] Logo i napis na ekranie. Lektor: 'Obserwuj po więcej mindfucków!'"
-                            ],
-                            dzwiek: "Mroczny, narastający bas (Hans Zimmer style) z nagłym ucięciem na koniec.",
-                            opis_instagram: `Zastanawialiście się kiedyś nad tym? ⏳ Czas to tylko iluzja!\n\n${settings.defaultHashtags}`
-                        };
-                    }
+            const generateStoryDraft = () => {
+                setIsGenerating(true);
+                setGenerationStep('Komponowanie Story...');
+                setTimeout(() => {
+                    setCurrentStory({
+                        tytul: "Poranny Q&A & Trivia",
+                        audio: "Viral Lofi Chill",
+                        slajdy: [
+                            { id: 1, bg: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400', text: 'Zaczynamy Q&A! O co pytacie dzisiaj?', naklejka: 'qa', duration: 5 },
+                            { id: 2, bg: 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=400', text: 'Czy widzieliście wczorajszy wideo o kosmosie?', naklejka: 'poll', duration: 5 },
+                            { id: 3, bg: 'https://images.unsplash.com/photo-1557683316-973673baf926?w=400', text: 'Nowy viral o 18:00!', naklejka: 'countdown', duration: 5 }
+                        ]
+                    });
+                    setIsGenerating(false);
+                    showToast('Zbudowano szkielet Story!');
+                }, 1000);
+            };
 
-                    setCurrentReel(reelData);
-                    showToast('Scenariusz Reels gotowy!');
-                } catch (error) {
-                    console.error(error);
-                    showToast('Błąd generowania skryptu.', 'error');
-                } finally {
-                    setTimeout(() => setIsGenerating(false), 1000);
-                }
+            const spyOnCompetitor = () => {
+                if(!competitorInput) return;
+                setIsGenerating(true);
+                setGenerationStep('Kradzież legalnych inspiracji...');
+                setTimeout(() => {
+                    setSpyResults([
+                        { id: 1, type: 'Reel', views: '1.2M', topic: 'Mit o piramidach', viralScore: '98%' },
+                        { id: 2, type: 'Post', views: '45K', topic: 'Tajemnica Trójkąta Bermudzkiego', viralScore: '82%' }
+                    ]);
+                    setIsGenerating(false);
+                }, 1200);
+            };
+
+            const suggestBestTime = () => {
+                const times = ["17:30", "19:00", "20:15", "12:00"];
+                const today = new Date();
+                today.setDate(today.getDate() + Math.floor(Math.random() * 3)); // Random future day
+                return `${today.toISOString().split('T')[0]}T${times[Math.floor(Math.random() * times.length)]}`;
             };
 
             const addToQueue = (type) => {
+                const scheduled = suggestBestTime();
                 if (type === 'post') {
-                    const canvas = canvasRef.current;
-                    const finalImage = canvas.toDataURL('image/jpeg', 0.9);
-                    setPostQueue(prev => [...prev, {
-                        id: Date.now(),
-                        type: 'post',
-                        image: finalImage,
-                        caption: currentFact.opis_instagram,
-                        createdAt: new Date().toLocaleString()
-                    }]);
+                    const finalImage = canvasRef.current.toDataURL('image/jpeg', 0.9);
+                    setPostQueue(prev => [...prev, { id: Date.now(), type: 'post', image: finalImage, caption: currentFact.opis_instagram, scheduledFor: scheduled }]);
                     setCurrentFact(null);
                 } else if (type === 'reel') {
-                    setPostQueue(prev => [...prev, {
-                        id: Date.now(),
-                        type: 'reel',
-                        data: currentReel,
-                        createdAt: new Date().toLocaleString()
-                    }]);
+                    setPostQueue(prev => [...prev, { id: Date.now(), type: 'reel', data: currentReel, scheduledFor: scheduled }]);
                     setCurrentReel(null);
+                } else if (type === 'story') {
+                    setPostQueue(prev => [...prev, { id: Date.now(), type: 'story', data: currentStory, scheduledFor: scheduled }]);
+                    setCurrentStory(null);
                 }
-                showToast('Dodano do kolejki wydawniczej!');
-                setActiveTab('queue');
+                showToast('Dodano do Kalendarza Wydawniczego');
+                setActiveTab('calendar');
             };
-
-            const publishItemToInstagram = (item) => {
-                // Walidacja ustawień
-                if (!settings.igToken || !settings.igAccountId) {
-                    showToast('Brak danych API Instagrama! Uzupełnij je w Ustawieniach (Symulacja).', 'error');
-                    setActiveTab('settings');
-                    return;
-                }
-
-                setIsGenerating(true);
-                setGenerationStep('Łączenie z serwerami Meta (Instagram Graph API)...');
-
-                // Symulacja POST request do https://graph.facebook.com/v18.0/{ig-user-id}/media
-                setTimeout(() => {
-                    setPostQueue(prev => prev.filter(q => q.id !== item.id));
-                    setPublishedPosts(prev => [{
-                        ...item,
-                        publishedAt: new Date().toLocaleString(),
-                        likes: Math.floor(Math.random() * 50) + 12,
-                        views: Math.floor(Math.random() * 400) + 100,
-                        comments: Math.floor(Math.random() * 10)
-                    }, ...prev]);
-                    
-                    setIsGenerating(false);
-                    showToast('Sukces! Opublikowano na Twoim profilu Instagram!', 'success');
-                    setActiveTab('published');
-                }, 2500);
-            };
-
-            const renderSettings = () => (
-                <div className="max-w-5xl mx-auto space-y-8 animate-fade-in">
-                    <div>
-                        <h2 className="text-3xl font-bold mb-2">Konfiguracja Agenta i API</h2>
-                        <p className="text-slate-400">Dostosuj zachowanie AI oraz połącz aplikację z kontem docelowym, aby zautomatyzować publikację Live.</p>
-                    </div>
-
-                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-                        {/* Meta API */}
-                        <div className="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-xl">
-                            <div className="flex items-center gap-4 mb-6 pb-4 border-b border-slate-700">
-                                <div className="p-3 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl shadow-lg shadow-pink-500/20"><IconUser /></div>
-                                <div>
-                                    <h3 className="text-xl font-bold">Połączenie z Instagramem</h3>
-                                    <p className="text-xs text-slate-400 mt-1">Poprzez Meta Graph API v18.0</p>
-                                </div>
-                            </div>
-                            <div className="space-y-5">
-                                <div>
-                                    <label className="block text-sm font-medium text-slate-300 mb-1">Instagram Account ID</label>
-                                    <input type="text" name="igAccountId" value={settings.igAccountId} onChange={handleSettingChange} placeholder="Np. 17841400000000000" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition" />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-slate-300 mb-1">Access Token (Długoterminowy)</label>
-                                    <input type="password" name="igToken" value={settings.igToken} onChange={handleSettingChange} placeholder="EAAI..." className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition" />
-                                </div>
-                                <div className="p-4 bg-blue-900/20 border border-blue-500/30 rounded-xl flex items-start gap-3">
-                                    <div className="text-blue-400 mt-0.5"><IconCheck /></div>
-                                    <p className="text-xs text-blue-200/80 leading-relaxed">Agent potrzebuje uprawnień `instagram_basic` oraz `instagram_content_publish`. Wygenerujesz je w portalu Meta for Developers.</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* AI Settings */}
-                        <div className="space-y-8">
-                            <div className="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-xl">
-                                <h3 className="text-xl font-bold mb-4 flex items-center gap-2 text-blue-400"><IconSparkles /> Silnik AI (Gemini)</h3>
-                                <div>
-                                    <label className="block text-sm font-medium text-slate-300 mb-1">Klucz API Gemini (Opcjonalny)</label>
-                                    <input type="password" name="geminiKey" value={settings.geminiKey} onChange={handleSettingChange} placeholder="Wprowadź swój klucz, by odblokować pełną moc" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition" />
-                                    <p className="text-[10px] text-slate-500 mt-1.5">Jeśli puste, używana jest wbudowana symulacja (tryb demo).</p>
-                                </div>
-                            </div>
-
-                            <div className="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-xl">
-                                <h3 className="text-xl font-bold mb-4 flex items-center gap-2"><IconSettings /> Branding i Treść</h3>
-                                <div className="space-y-4">
-                                    <div>
-                                        <label className="block text-sm font-medium text-slate-300 mb-1">Znak wodny na obrazach</label>
-                                        <input type="text" name="watermark" value={settings.watermark} onChange={handleSettingChange} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-slate-300 mb-1">Pula Domyślnych Hashtagów</label>
-                                        <textarea name="defaultHashtags" value={settings.defaultHashtags} onChange={handleSettingChange} rows="3" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-sm outline-none transition resize-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"></textarea>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            );
-
-            const renderAnalytics = () => (
-                <div className="max-w-5xl mx-auto space-y-8 animate-fade-in">
-                    <div>
-                        <h2 className="text-3xl font-bold mb-2">Panel Statystyk (Analytics)</h2>
-                        <p className="text-slate-400">Analizuj zasięgi i rozwój swojego konta zarządzanego przez Agenta AI.</p>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div className="bg-gradient-to-br from-blue-600 to-indigo-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
-                            <div className="absolute -top-4 -right-4 p-8 opacity-10 scale-150"><IconUser /></div>
-                            <h4 className="text-blue-200 font-semibold mb-1 relative z-10">Obserwujący</h4>
-                            <p className="text-4xl font-black relative z-10">14,285</p>
-                            <p className="text-sm text-blue-200 mt-2 font-medium relative z-10">↑ +245 (7 dni)</p>
-                        </div>
-                        <div className="bg-gradient-to-br from-purple-600 to-pink-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
-                            <div className="absolute -top-4 -right-4 p-8 opacity-10 scale-150"><IconAnalytics /></div>
-                            <h4 className="text-purple-200 font-semibold mb-1 relative z-10">Zasięg</h4>
-                            <p className="text-4xl font-black relative z-10">92.4K</p>
-                            <p className="text-sm text-purple-200 mt-2 font-medium relative z-10">↑ +15% (30 dni)</p>
-                        </div>
-                        <div className="bg-gradient-to-br from-emerald-600 to-teal-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
-                            <div className="absolute -top-4 -right-4 p-8 opacity-10 scale-150"><IconCheck /></div>
-                            <h4 className="text-emerald-200 font-semibold mb-1 relative z-10">Zautomatyzowane Posty</h4>
-                            <p className="text-4xl font-black relative z-10">{publishedPosts.length}</p>
-                            <p className="text-sm text-emerald-200 mt-2 font-medium relative z-10">Oszczędzony czas: ~{publishedPosts.length * 2}h</p>
-                        </div>
-                    </div>
-                </div>
-            );
-
-            const renderPublished = () => (
-                <div className="max-w-5xl mx-auto space-y-8 animate-fade-in">
-                    <div className="flex justify-between items-end">
-                        <div>
-                            <h2 className="text-3xl font-bold mb-2">Historia Publikacji</h2>
-                            <p className="text-slate-400">Archiwum materiałów opublikowanych na Instagramie.</p>
-                        </div>
-                    </div>
-                    {publishedPosts.length === 0 ? (
-                        <div className="text-center py-20 bg-slate-800/50 rounded-2xl border border-slate-700 border-dashed">
-                            <p className="text-slate-400 font-medium">Brak opublikowanych materiałów. Wyślij post z Kolejki!</p>
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {publishedPosts.map(item => (
-                                <div key={item.id} className="bg-slate-800 rounded-2xl overflow-hidden border border-slate-700 shadow-lg">
-                                    {item.type === 'post' ? (
-                                        <div className="relative aspect-square border-b border-slate-700"><img src={item.image} alt="Post" className="w-full h-full object-cover" /></div>
-                                    ) : (
-                                        <div className="relative aspect-[4/3] bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center p-4 text-center border-b border-slate-700">
-                                            <div><div className="text-purple-400 mb-2 flex justify-center"><IconVideo /></div><h3 className="font-bold text-sm text-white">{item.data.tytul}</h3></div>
-                                        </div>
-                                    )}
-                                    <div className="p-4 bg-slate-800">
-                                        <p className="text-[10px] text-slate-400 mb-3 uppercase tracking-wider">{item.publishedAt}</p>
-                                        <div className="flex justify-between items-center text-slate-300">
-                                            <span className="text-sm font-semibold">❤️ {item.likes}</span>
-                                            <span className="text-sm font-semibold">💬 {item.comments}</span>
-                                            <span className="text-sm font-semibold">👀 {item.views}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            );
 
             return (
-                <div className="flex h-screen w-full bg-slate-900 text-slate-200 font-sans">
-                    {/* Toast Notification */}
-                    {toast && (
-                        <div className={`fixed top-6 right-6 z-50 px-6 py-4 rounded-xl shadow-2xl font-bold text-sm flex items-center gap-3 toast border ${toast.type === 'error' ? 'bg-red-950/95 border-red-500 text-red-100' : 'bg-emerald-950/95 border-emerald-500 text-emerald-100'}`}>
-                            {toast.message}
+                <div className="flex flex-col md:flex-row h-screen w-full bg-slate-950 text-slate-200 font-sans">
+                    
+                    {/* Header Mobile */}
+                    <header className="flex md:hidden glass-panel p-4 items-center justify-between z-30 shadow-md">
+                        <div className={`flex items-center gap-2 text-lg font-black bg-clip-text text-transparent bg-gradient-to-r ${theme.fromTo}`}>
+                            <IconSparkles /> InstaAgent AI
                         </div>
-                    )}
+                        <button onClick={() => setIsSidebarOpen(true)} className="p-2 text-slate-400 hover:bg-slate-800 rounded-lg"><IconMenu /></button>
+                    </header>
 
-                    {/* Loader Overlay */}
+                    {toast && <div className={`fixed top-4 right-4 z-[60] px-6 py-4 rounded-xl shadow-2xl font-bold text-sm flex items-center gap-3 toast border ${toast.type === 'error' ? 'bg-red-950 border-red-500 text-red-100' : 'bg-emerald-950 border-emerald-500 text-emerald-100'}`}>{toast.message}</div>}
+                    
                     {isGenerating && (
-                        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 flex flex-col items-center justify-center">
-                            <div className="w-16 h-16 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin-slow mb-6"></div>
-                            <h3 className="text-xl font-bold text-white mb-2">Przetwarzanie AI...</h3>
-                            <p className="text-blue-300 font-medium animate-pulse">{generationStep}</p>
+                        <div className="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[60] flex flex-col items-center justify-center">
+                            <div className="w-16 h-16 border-4 border-slate-600 border-t-white rounded-full animate-spin-slow mb-6"></div>
+                            <h3 className="text-xl font-bold text-white mb-2">Agent Pracuje...</h3>
+                            <p className="text-slate-400 font-medium animate-pulse">{generationStep}</p>
                         </div>
                     )}
 
-                    {/* Sidebar */}
-                    <aside className="w-64 flex-shrink-0 bg-slate-900 border-r border-slate-800 flex flex-col shadow-2xl">
+                    {/* SIDEBAR */}
+                    <aside className={`fixed top-0 left-0 h-full w-64 glass-panel border-r border-slate-800 shadow-2xl z-50 transform transition-transform duration-300 flex flex-col ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 md:static`}>
                         <div className="p-6 border-b border-slate-800">
-                            <h1 className="text-lg font-black bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500 flex items-center gap-2">
-                                <IconSparkles /> InstaAgent AI
-                            </h1>
-                            <p className="text-xs text-slate-500 mt-1 font-medium tracking-wide">FULL ONLINE VERSION</p>
+                            <h1 className={`text-xl font-black bg-clip-text text-transparent bg-gradient-to-r ${theme.fromTo} flex items-center gap-2`}><IconSparkles /> InstaAgent</h1>
+                            <p className="text-[10px] text-slate-500 mt-1 font-bold">Wersja Viral & Video 3.1</p>
                         </div>
                         
-                        <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
-                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 px-2">Tworzenie Treści</p>
-                            <button onClick={() => setActiveTab('posts')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition ${activeTab === 'posts' ? 'bg-blue-600/20 text-blue-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}>
-                                <IconPost /> Generuj Post (Foto)
-                            </button>
-                            <button onClick={() => setActiveTab('reels')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition ${activeTab === 'reels' ? 'bg-purple-600/20 text-purple-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}>
-                                <IconVideo /> Skrypt na Reels
-                            </button>
+                        <nav className="flex-1 px-3 py-6 space-y-1 overflow-y-auto">
+                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 px-3">Kreator Treści AI</p>
+                            <button onClick={() => { setActiveTab('trends'); setIsSidebarOpen(false); }} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${activeTab === 'trends' ? `${theme.main} text-white` : 'text-slate-400 hover:bg-slate-800/50'}`}><IconTrendingUp /> Trend Catcher</button>
+                            <button onClick={() => { setActiveTab('posts'); setIsSidebarOpen(false); }} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${activeTab === 'posts' ? `${theme.main} text-white` : 'text-slate-400 hover:bg-slate-800/50'}`}><IconPost /> Generator Postów</button>
+                            <button onClick={() => { setActiveTab('reels'); setIsSidebarOpen(false); }} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${activeTab === 'reels' ? `${theme.main} text-white` : 'text-slate-400 hover:bg-slate-800/50'}`}><IconVideo /> Edytor Reels / Shorts</button>
+                            <button onClick={() => { setActiveTab('stories'); setIsSidebarOpen(false); }} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${activeTab === 'stories' ? `${theme.main} text-white` : 'text-slate-400 hover:bg-slate-800/50'}`}><IconStory /> Story Maker</button>
                             
-                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 px-2 mt-8">Zarządzanie kontem</p>
-                            <button onClick={() => setActiveTab('queue')} className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition ${activeTab === 'queue' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}>
-                                <span className="flex items-center gap-3"><IconDashboard /> Kolejka</span>
-                                {postQueue.length > 0 && <span className="bg-blue-600 text-white text-[10px] px-2 py-0.5 rounded-full">{postQueue.length}</span>}
-                            </button>
-                            <button onClick={() => setActiveTab('published')} className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition ${activeTab === 'published' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}>
-                                <span className="flex items-center gap-3"><IconHistory /> Opublikowane</span>
-                            </button>
-                            <button onClick={() => setActiveTab('analytics')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition ${activeTab === 'analytics' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}>
-                                <IconAnalytics /> Statystyki
-                            </button>
+                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 px-3 mt-6">Growth & Automatyzacja</p>
+                            <button onClick={() => { setActiveTab('comments'); setIsSidebarOpen(false); }} className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition ${activeTab === 'comments' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800/50'}`}><span className="flex items-center gap-3"><IconMessageCircle /> Komentator</span></button>
+                            <button onClick={() => { setActiveTab('dms'); setIsSidebarOpen(false); }} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${activeTab === 'dms' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800/50'}`}><IconInbox /> Skrzynka DM AI</button>
+                            <button onClick={() => { setActiveTab('spy'); setIsSidebarOpen(false); }} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${activeTab === 'spy' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800/50'}`}><IconSpy /> Szpieg Konkurencji</button>
+                            <button onClick={() => { setActiveTab('collabs'); setIsSidebarOpen(false); }} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${activeTab === 'collabs' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800/50'}`}><IconHandshake /> Matchmaker (S4S)</button>
+
+                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 px-3 mt-6">Zarządzanie</p>
+                            <button onClick={() => { setActiveTab('calendar'); setIsSidebarOpen(false); }} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${activeTab === 'calendar' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800/50'}`}><IconCalendar /> Kalendarz Publikacji</button>
+                            <button onClick={() => { setActiveTab('analytics'); setIsSidebarOpen(false); }} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${activeTab === 'analytics' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800/50'}`}><IconAnalytics /> Viral Analyzer</button>
                         </nav>
                         
-                        <div className="p-4 border-t border-slate-800 bg-slate-900/50">
-                            <button onClick={() => setActiveTab('settings')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition ${activeTab === 'settings' ? 'bg-slate-800 text-white ring-1 ring-slate-700' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}>
-                                <IconSettings /> Ustawienia & API
-                            </button>
+                        <div className="p-4 border-t border-slate-800">
+                            <button onClick={() => { setActiveTab('settings'); setIsSidebarOpen(false); }} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${activeTab === 'settings' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800/50'}`}><IconSettings /> Ustawienia</button>
                         </div>
                     </aside>
 
-                    {/* Main Content Area */}
-                    <main className="flex-1 overflow-y-auto p-8 lg:p-12 bg-[#0f172a] relative">
-                        {/* Hidden Canvas for Image Generation */}
+                    <main className="flex-1 overflow-y-auto p-4 md:p-8 relative scroll-smooth bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] bg-fixed bg-opacity-10">
                         <canvas ref={canvasRef} width="1080" height="1080" className="hidden"></canvas>
 
-                        {/* TAB: POSTS */}
+                        {/* --- TAB: TREND CATCHER --- */}
+                        {activeTab === 'trends' && (
+                            <div className="max-w-5xl mx-auto animate-fade-in pb-12">
+                                <h2 className="text-3xl font-black mb-2">Trend <span className={theme.text}>Catcher</span> API</h2>
+                                <p className="text-slate-400 mb-10">Codziennie rano Agent przeszukuje internet, by znaleźć tematy z potencjałem viralowym.</p>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    {trendsMock.map(trend => (
+                                        <div key={trend.id} className="glass-panel rounded-2xl p-6 hover:border-slate-500 transition shadow-xl relative overflow-hidden group">
+                                            <div className={`absolute top-0 right-0 w-20 h-20 bg-gradient-to-br ${theme.fromTo} opacity-10 rounded-bl-full`}></div>
+                                            <span className="text-[10px] font-bold text-slate-400 uppercase">{trend.source}</span>
+                                            <h3 className="text-xl font-bold text-white mt-2 mb-4">{trend.topic}</h3>
+                                            <div className="flex justify-between items-center mt-4">
+                                                <span className={`${theme.text} text-sm font-bold flex items-center gap-1`}><IconTrendingUp/> {trend.volume}</span>
+                                                <button onClick={() => { setActiveTab('posts'); generateFact(trend.topic); }} className={`px-4 py-2 ${theme.main} text-white rounded-lg text-xs font-bold transition shadow-lg`}>Twórz</button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
                         {activeTab === 'posts' && (
-                            <div className="max-w-4xl mx-auto animate-fade-in">
-                                <div className="text-center mb-10">
-                                    <h2 className="text-4xl font-black mb-3">Kreator Ciekawostek</h2>
-                                    <p className="text-slate-400 text-lg">Agent połączy potęgę modelu językowego i graficznego, by stworzyć gotowy post na Instagram.</p>
-                                    <button onClick={generateFact} className="mt-8 px-8 py-4 bg-blue-600 hover:bg-blue-500 rounded-xl font-bold text-white transition shadow-lg shadow-blue-600/20 flex items-center gap-3 mx-auto text-lg">
-                                        <IconSparkles /> Generuj Nowy Post Z Automatu
-                                    </button>
+                            <div className="max-w-6xl mx-auto animate-fade-in pb-12">
+                                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10">
+                                    <div>
+                                        <h2 className="text-3xl font-black mb-2">Generator Postów <span className={theme.text}>AI</span></h2>
+                                        <p className="text-slate-400">Teraz z systemem wariacji A/B/C oraz smart hashtagami.</p>
+                                    </div>
+                                    <div className="flex gap-4 w-full md:w-auto">
+                                        <button onClick={() => generateFact()} className={`px-6 py-3 ${theme.main} rounded-xl font-bold text-white transition shadow-[0_0_20px_rgba(168,85,247,0.4)] flex items-center justify-center gap-2`}><IconSparkles /> Generuj Nowy Set (A/B/C)</button>
+                                    </div>
                                 </div>
 
                                 {currentFact && (
-                                    <div className="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-2xl flex flex-col md:flex-row gap-8">
-                                        <div className="w-full md:w-1/2">
-                                            <div className="aspect-square bg-slate-900 rounded-xl overflow-hidden border border-slate-700 relative group">
-                                                {/* Tutaj docelowo wyświetlałby się realny podgląd z canvas. Ponieważ na Canvas toDataURL bywa problematyczne przy CORS (zewnętrzne obrazki), zostawiamy zgrabny placeholder/podgląd lub ukrywamy. W wersji web realniej jest pokazać samo tło dla dema */}
-                                                <img src={currentBgImage} className="w-full h-full object-cover opacity-50" alt="Tło" />
-                                                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10 pointer-events-none">
-                                                    <span className="text-red-400 font-bold text-xl mb-4 tracking-widest">CZY WIESZ, ŻE...</span>
-                                                    <p className="text-white font-bold text-xl leading-tight">{currentFact.tresc}</p>
-                                                    <span className="absolute bottom-4 text-white/50 text-xs">{settings.watermark}</span>
+                                    <div className="glass-panel rounded-3xl p-6 border border-slate-700 flex flex-col xl:flex-row gap-8 shadow-2xl">
+                                        
+                                        <div className="w-full xl:w-1/2 space-y-4">
+                                            <div className="flex bg-slate-900 rounded-xl p-1 mb-2">
+                                                {['A', 'B', 'C'].map(v => (
+                                                    <button key={v} onClick={() => setActiveVariation(v)} className={`flex-1 py-2 rounded-lg text-sm font-bold transition ${activeVariation === v ? `${theme.main} text-white` : 'text-slate-400 hover:text-white'}`}>Wariant {v}</button>
+                                                ))}
+                                            </div>
+                                            
+                                            <div className="relative aspect-square bg-slate-900 rounded-2xl overflow-hidden border border-slate-700 shadow-inner">
+                                                <img src={currentBgImage} className={`w-full h-full object-cover transition duration-500 ${isBgRemoved ? 'opacity-10 grayscale' : 'opacity-40'}`} />
+                                                <div className="absolute inset-0 p-8 flex flex-col items-center justify-center text-center pointer-events-none">
+                                                    <span className={`${theme.text} font-black text-2xl mb-4 drop-shadow-lg`}>{postMood === 'zabawny' ? 'CZY WIESZ, ŻE...' : 'SZOKUJĄCY FAKT!'}</span>
+                                                    <p className="text-white font-bold leading-tight drop-shadow-md" style={{ fontSize: `${textSize * 0.7}px` }}>
+                                                        {activeVariation === 'A' ? currentFact.tresc_A : activeVariation === 'B' ? currentFact.tresc_B : currentFact.tresc_C}
+                                                    </p>
+                                                    <span className="absolute bottom-6 text-white/50 text-sm font-bold">{settings.watermark}</span>
                                                 </div>
                                             </div>
+                                            <button onClick={() => setIsBgRemoved(!isBgRemoved)} className={`w-full py-3 text-xs font-bold rounded-xl border transition ${isBgRemoved ? 'bg-slate-700 border-slate-500 text-white' : 'border-slate-700 hover:bg-slate-800'}`}>Wytnij Tło (Ciemny Tryb)</button>
                                         </div>
-                                        <div className="w-full md:w-1/2 flex flex-col">
-                                            <h3 className="text-lg font-bold text-blue-400 mb-4">Wygenerowany Opis (Caption)</h3>
-                                            <textarea readOnly value={currentFact.opis_instagram} className="w-full flex-1 bg-slate-900 border border-slate-700 rounded-xl p-4 text-sm text-slate-300 resize-none outline-none mb-6"></textarea>
+
+                                        <div className="w-full xl:w-1/2 flex flex-col gap-6">
+                                            <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800">
+                                                <div className="flex justify-between items-center mb-2"><label className="text-sm font-bold text-slate-300">Wielkość tekstu (Globalna)</label><span className="text-xs text-slate-500">{textSize}px</span></div>
+                                                <input type="range" min="30" max="70" value={textSize} onChange={e => setTextSize(Number(e.target.value))} className="w-full" />
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-sm font-bold text-slate-300 mb-2">Edycja Tekstu dla Wariantu {activeVariation}</label>
+                                                <textarea value={activeVariation === 'A' ? currentFact.tresc_A : activeVariation === 'B' ? currentFact.tresc_B : currentFact.tresc_C} onChange={e => setCurrentFact({...currentFact, [`tresc_${activeVariation}`]: e.target.value})} rows="3" className="w-full bg-slate-900 border border-slate-700 rounded-xl p-4 text-white outline-none focus:border-slate-500 resize-none"></textarea>
+                                            </div>
+
+                                            <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800">
+                                                <label className="flex items-center gap-2 text-sm font-bold text-slate-300 mb-2"><IconHashtag/> Smart Hashtags AI</label>
+                                                <textarea value={smartHashtags} onChange={e => setSmartHashtags(e.target.value)} rows="2" className="w-full bg-transparent text-sm text-indigo-300 outline-none resize-none font-mono" placeholder="#dodaj #hashtagi"></textarea>
+                                            </div>
                                             
-                                            <button onClick={() => addToQueue('post')} className="w-full py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 rounded-xl font-bold transition shadow-lg flex items-center justify-center gap-2 text-white">
-                                                <IconCheck /> Akceptuj i Dodaj do Kolejki
-                                            </button>
+                                            <button onClick={() => addToQueue('post')} className={`mt-auto w-full py-4 bg-gradient-to-r ${theme.fromToBg} rounded-xl font-bold transition shadow-xl ${theme.shadow} text-white flex justify-center items-center gap-2`}><IconCalendar /> Zaplanuj ten wariant w Kalendarzu</button>
                                         </div>
                                     </div>
                                 )}
                             </div>
                         )}
 
-                        {/* TAB: REELS */}
                         {activeTab === 'reels' && (
-                            <div className="max-w-4xl mx-auto animate-fade-in">
-                                <div className="text-center mb-10">
-                                    <h2 className="text-4xl font-black mb-3">Scenarzysta Reels (Rolki)</h2>
-                                    <p className="text-slate-400 text-lg">Wygeneruj wiralowy, wciągający scenariusz na 15-sekundowe wideo.</p>
-                                    <button onClick={generateReelsScript} className="mt-8 px-8 py-4 bg-purple-600 hover:bg-purple-500 rounded-xl font-bold text-white transition shadow-lg shadow-purple-600/20 flex items-center gap-3 mx-auto text-lg">
-                                        <IconVideo /> Generuj Wiralowy Scenariusz
-                                    </button>
+                            <div className="max-w-7xl mx-auto animate-fade-in pb-12">
+                                <div className="mb-8 flex justify-between items-center">
+                                    <div><h2 className="text-3xl font-black mb-2">Reżyser Wideo <span className={theme.text}>Reels</span></h2><p className="text-slate-400">Podgląd z głosem Zofia Neural w realistycznej ramce telefonu.</p></div>
+                                    <button onClick={generateReelsScript} className={`px-6 py-3 ${theme.main} rounded-xl font-bold text-white shadow-[0_0_20px_rgba(168,85,247,0.4)] flex items-center gap-2`}><IconSparkles /> Auto-Scenariusz</button>
                                 </div>
 
                                 {currentReel && (
-                                    <div className="bg-slate-800 rounded-2xl p-8 border border-slate-700 shadow-2xl">
-                                        <h3 className="text-2xl font-black text-purple-400 mb-6">{currentReel.tytul}</h3>
-                                        
-                                        <div className="space-y-4 mb-8">
-                                            {currentReel.scenariusz.map((scena, idx) => (
-                                                <div key={idx} className="flex gap-4 p-4 bg-slate-900 rounded-xl border border-slate-700/50">
-                                                    <div className="font-black text-purple-500 text-lg">{idx + 1}.</div>
-                                                    <p className="text-slate-300 leading-relaxed">{scena}</p>
+                                    <div className="flex flex-col lg:flex-row gap-12">
+                                        {/* Nowy Podgląd w Ramce iPhone */}
+                                        <div className="lg:w-1/3 flex justify-center items-start">
+                                            <div className="phone-frame w-[320px] h-[650px] flex flex-col">
+                                                <div className="phone-notch"></div>
+                                                
+                                                {/* Background Video Handler */}
+                                                {currentReel.sceny.map((scene, idx) => (
+                                                    scene.videoFile ? (
+                                                        <video key={idx} ref={el => videoRefs.current[idx] = el} src={scene.videoFile} className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${activeSceneIndex === idx ? 'opacity-100 z-0' : 'opacity-0 z-[-1]'}`} loop muted playsInline />
+                                                    ) : (
+                                                        <img key={idx} src="https://images.unsplash.com/photo-1518837695005-2083093ee354?auto=format&fit=crop&w=400&h=700" className={`absolute inset-0 w-full h-full object-cover opacity-50 transition-opacity duration-300 ${activeSceneIndex === idx ? 'opacity-100 z-0' : 'opacity-0 z-[-1]'}`} />
+                                                    )
+                                                ))}
+
+                                                <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/40 to-black/90 z-10 pointer-events-none"></div>
+                                                
+                                                <div className="relative z-20 flex-1 flex flex-col items-center justify-center p-6 text-center mt-12">
+                                                    {isPlayingReel ? (
+                                                        <h3 key={activeSceneIndex} className="text-white font-black text-2xl drop-shadow-2xl reel-text-pop leading-tight bg-black/40 p-3 rounded-xl backdrop-blur-md">
+                                                            {currentReel.sceny[activeSceneIndex].text.replace(/\[.*?\]/g, '').replace(/Lektor:/g, '')}
+                                                        </h3>
+                                                    ) : (
+                                                        <button onClick={playReelPreview} className={`w-20 h-20 ${theme.main} rounded-full flex items-center justify-center text-white shadow-[0_0_40px_rgba(255,255,255,0.4)] transition hover:scale-110`}><IconPlay /></button>
+                                                    )}
                                                 </div>
-                                            ))}
-                                        </div>
-                                        
-                                        <div className="grid grid-cols-2 gap-6 mb-8">
-                                            <div className="bg-slate-900 p-4 rounded-xl border border-slate-700/50">
-                                                <p className="text-xs text-slate-500 font-bold uppercase mb-2">Proponowany Dźwięk</p>
-                                                <p className="text-sm font-medium">{currentReel.dzwiek}</p>
-                                            </div>
-                                            <div className="bg-slate-900 p-4 rounded-xl border border-slate-700/50">
-                                                <p className="text-xs text-slate-500 font-bold uppercase mb-2">Hashtagi & Opis</p>
-                                                <p className="text-sm font-medium whitespace-pre-wrap">{currentReel.opis_instagram}</p>
+
+                                                <div className="relative z-20 p-5 pb-8 mt-auto border-t border-white/10 bg-black/40 backdrop-blur-sm">
+                                                    <div className="flex items-center gap-2 mb-2 text-[10px] bg-white/20 px-2 py-1 rounded-full w-max text-white"><IconMusic/> {currentReel.audio}</div>
+                                                    <p className="text-white text-xs line-clamp-2 opacity-90">{currentReel.opis_instagram}</p>
+                                                    {isPlayingReel && <button onClick={stopReelPreview} className="mt-4 w-full py-2 bg-red-600/80 backdrop-blur rounded-lg text-xs font-bold text-white">Zatrzymaj Lektora</button>}
+                                                </div>
                                             </div>
                                         </div>
 
-                                        <button onClick={() => addToQueue('reel')} className="w-full py-4 bg-purple-600 hover:bg-purple-500 rounded-xl font-bold transition flex items-center justify-center gap-2 text-white">
-                                            Zatwierdź Scenariusz do Realizacji
-                                        </button>
+                                        {/* Editor Timeline */}
+                                        <div className="lg:w-2/3 glass-panel rounded-3xl p-6 flex flex-col shadow-2xl border border-slate-700">
+                                            <input value={currentReel.tytul} onChange={(e) => setCurrentReel({...currentReel, tytul: e.target.value})} className="w-full bg-transparent text-2xl font-black text-white mb-6 border-b border-slate-700 focus:border-slate-400 outline-none pb-2" />
+                                            
+                                            <div className="mb-6 bg-slate-900/80 rounded-xl p-4 border border-slate-800">
+                                                <h4 className="text-xs font-bold text-slate-500 uppercase mb-3 flex items-center gap-2"><IconVideo/> Oś Czasu</h4>
+                                                <div className="flex h-12 rounded-lg overflow-hidden bg-slate-800 border border-slate-700">
+                                                    {currentReel.sceny.map((scene, idx) => {
+                                                        const totalDur = currentReel.sceny.reduce((acc, s) => acc + (s.duration||3), 0);
+                                                        const widthPct = ((scene.duration||3) / totalDur) * 100;
+                                                        return (
+                                                            <div key={idx} className={`h-full flex items-center justify-center text-[10px] font-bold border-r border-slate-900 transition-colors ${activeSceneIndex === idx && isPlayingReel ? theme.main + ' text-white' : scene.videoFile ? 'bg-indigo-900 text-indigo-200' : 'bg-slate-700 text-slate-400'}`} style={{ width: `${widthPct}%` }}>
+                                                                S{idx+1} ({scene.duration}s)
+                                                            </div>
+                                                        )
+                                                    })}
+                                                </div>
+                                            </div>
+
+                                            <div className="flex-1 overflow-y-auto space-y-3 pr-2 mb-6 max-h-[350px]">
+                                                {currentReel.sceny.map((scene, idx) => (
+                                                    <div key={idx} className={`p-4 rounded-xl border flex flex-col gap-3 transition ${activeSceneIndex === idx && isPlayingReel ? 'bg-slate-700/50 border-blue-400' : 'bg-slate-900 border-slate-700'}`}>
+                                                        <div className="flex items-start gap-4">
+                                                            <div className={`font-black ${theme.text} text-xl w-6 pt-1`}>{idx+1}</div>
+                                                            <textarea value={scene.text} onChange={(e) => {
+                                                                const newScenes = [...currentReel.sceny]; newScenes[idx].text = e.target.value; setCurrentReel({...currentReel, sceny: newScenes});
+                                                            }} className="bg-transparent w-full text-sm outline-none text-slate-300 resize-none font-medium" rows="2" />
+                                                            <input type="number" min="1" max="10" value={scene.duration} onChange={(e) => {
+                                                                 const newScenes = [...currentReel.sceny]; newScenes[idx].duration = Number(e.target.value); setCurrentReel({...currentReel, sceny: newScenes});
+                                                            }} className="w-16 bg-slate-800 text-center text-sm rounded border border-slate-600 outline-none text-white py-1"/>
+                                                        </div>
+                                                        <div className="flex justify-between items-center pl-10">
+                                                            <label className="text-xs text-slate-400 cursor-pointer border border-slate-700 px-3 py-1 rounded bg-slate-800 hover:bg-slate-700">Wgraj Własne MP4 <input type="file" className="hidden"/></label>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            <button onClick={() => addToQueue('reel')} className={`w-full py-4 ${theme.main} rounded-xl font-bold transition text-white text-sm flex items-center justify-center gap-2 shadow-lg`}><IconCalendar /> Zaplanuj w Kalendarzu</button>
+                                        </div>
                                     </div>
                                 )}
                             </div>
                         )}
 
-                        {/* TAB: QUEUE */}
-                        {activeTab === 'queue' && (
-                            <div className="max-w-5xl mx-auto animate-fade-in space-y-6">
-                                <div className="flex justify-between items-center mb-8">
-                                    <div>
-                                        <h2 className="text-3xl font-bold">Kolejka Wydawnicza</h2>
-                                        <p className="text-slate-400 mt-1">Oczekuje: {postQueue.length} materiałów</p>
-                                    </div>
-                                    <button 
-                                        onClick={() => handleSettingChange({ target: { name: 'autoPublish', type: 'checkbox', checked: !settings.autoPublish } })}
-                                        className={`px-5 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2 ${settings.autoPublish ? 'bg-green-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700'}`}
-                                    >
-                                        <IconSparkles /> Auto-Publikacja: {settings.autoPublish ? 'WŁ' : 'WYŁ'}
-                                    </button>
+                        {activeTab === 'stories' && (
+                            <div className="max-w-7xl mx-auto animate-fade-in pb-12">
+                                <div className="mb-8 flex justify-between items-center">
+                                    <div><h2 className="text-3xl font-black mb-2">Story Maker <span className={theme.text}>Pro</span></h2><p className="text-slate-400">Kreuj angażujące interaktywne historie (Naklejki, Ankiety).</p></div>
+                                    <button onClick={generateStoryDraft} className={`px-6 py-3 ${theme.main} rounded-xl font-bold text-white shadow-lg flex items-center gap-2`}><IconLayers /> Wygeneruj Szkic AI</button>
                                 </div>
 
-                                {postQueue.length === 0 ? (
-                                    <div className="text-center py-20 bg-slate-800/50 rounded-2xl border border-slate-700 border-dashed">
-                                        <p className="text-slate-400 font-medium text-lg">Kolejka jest pusta. Wygeneruj coś nowego!</p>
-                                    </div>
-                                ) : (
-                                    <div className="space-y-6">
-                                        {postQueue.map(item => (
-                                            <div key={item.id} className="bg-slate-800 rounded-2xl p-6 border border-slate-700 flex flex-col md:flex-row gap-6 items-center shadow-lg">
-                                                {item.type === 'post' ? (
-                                                    <img src={item.image} alt="W podglądzie" className="w-32 h-32 rounded-lg object-cover border border-slate-600" />
-                                                ) : (
-                                                    <div className="w-32 h-32 rounded-lg bg-purple-900/30 border border-purple-500/30 flex items-center justify-center text-purple-400">
-                                                        <IconVideo />
-                                                    </div>
-                                                )}
+                                {currentStory && (
+                                    <div className="flex flex-col lg:flex-row gap-12">
+                                        {/* Podgląd w Ramce iPhone */}
+                                        <div className="lg:w-1/3 flex justify-center items-start">
+                                            <div className="phone-frame w-[320px] h-[650px] flex flex-col relative">
+                                                <div className="phone-notch"></div>
                                                 
-                                                <div className="flex-1">
-                                                    <div className="flex items-center gap-3 mb-2">
-                                                        <span className={`px-2 py-1 rounded text-[10px] font-bold ${item.type === 'post' ? 'bg-blue-600/20 text-blue-400' : 'bg-purple-600/20 text-purple-400'}`}>
-                                                            {item.type === 'post' ? 'POST FOTO' : 'SCENARIUSZ REELS'}
-                                                        </span>
-                                                        <span className="text-xs text-slate-500">Dodano: {item.createdAt}</span>
-                                                    </div>
-                                                    <p className="text-sm text-slate-300 line-clamp-2">
-                                                        {item.type === 'post' ? item.caption : item.data.tytul}
-                                                    </p>
+                                                {/* Paski postępu (Stories Progress Bar) */}
+                                                <div className="absolute top-8 left-2 right-2 flex gap-1 z-50 px-2">
+                                                    {currentStory.slajdy.map((_, idx) => (
+                                                        <div key={idx} className="h-1 bg-white/30 rounded-full flex-1 overflow-hidden">
+                                                            <div className={`h-full bg-white transition-all ${activeStoryIndex > idx ? 'w-full' : activeStoryIndex === idx && isPlayingStory ? 'w-full duration-[5000ms] ease-linear' : 'w-0'}`}></div>
+                                                        </div>
+                                                    ))}
                                                 </div>
 
-                                                <div className="flex gap-3">
-                                                    <button onClick={() => setPostQueue(prev => prev.filter(q => q.id !== item.id))} className="px-4 py-2 bg-slate-700 hover:bg-red-600/80 rounded-lg text-sm font-semibold transition">
-                                                        Usuń
-                                                    </button>
-                                                    <button onClick={() => publishItemToInstagram(item)} className="px-6 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-bold transition flex items-center gap-2 shadow-lg shadow-blue-500/20">
-                                                        <IconCheck /> PUBLIKUJ LIVE
-                                                    </button>
+                                                <img src={currentStory.slajdy[activeStoryIndex].bg} className="absolute inset-0 w-full h-full object-cover z-0" />
+                                                <div className="absolute inset-0 bg-black/40 z-10"></div>
+                                                
+                                                <div className="relative z-20 flex-1 flex flex-col items-center justify-center p-6 text-center mt-12 gap-8">
+                                                    <h3 className="text-white font-bold text-2xl drop-shadow-md p-2 bg-black/30 rounded-lg backdrop-blur-sm">
+                                                        {currentStory.slajdy[activeStoryIndex].text}
+                                                    </h3>
+
+                                                    {/* Symulacja Naklejek Interaktywnych */}
+                                                    {currentStory.slajdy[activeStoryIndex].naklejka === 'qa' && (
+                                                        <div className="bg-white rounded-xl w-64 shadow-2xl overflow-hidden reel-text-pop">
+                                                            <div className="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold text-sm py-2">Zadaj mi pytanie</div>
+                                                            <div className="p-4 text-slate-400 text-sm text-left">Napisz coś...</div>
+                                                        </div>
+                                                    )}
+                                                    {currentStory.slajdy[activeStoryIndex].naklejka === 'poll' && (
+                                                        <div className="bg-white rounded-xl w-64 shadow-2xl p-4 flex flex-col gap-2 reel-text-pop">
+                                                            <div className="font-bold text-slate-800 text-sm">Zgadzasz się?</div>
+                                                            <div className="flex justify-between font-bold text-xl"><button className="flex-1 bg-green-100 text-green-600 p-2 rounded-l border-r border-white">TAK</button><button className="flex-1 bg-red-100 text-red-600 p-2 rounded-r">NIE</button></div>
+                                                        </div>
+                                                    )}
+                                                    {currentStory.slajdy[activeStoryIndex].naklejka === 'countdown' && (
+                                                        <div className="bg-white rounded-xl w-64 shadow-2xl p-4 reel-text-pop">
+                                                            <div className="font-bold text-slate-800 text-sm mb-2">Premiera nowego posta</div>
+                                                            <div className="text-3xl font-black text-indigo-600 tracking-widest">04:15:00</div>
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                <div className="relative z-20 p-5 mt-auto flex justify-between items-center bg-gradient-to-t from-black/80 to-transparent pt-10">
+                                                    <div className="flex items-center gap-2 text-[10px] bg-white/20 px-3 py-1.5 rounded-full text-white"><IconMusic/> {currentStory.audio}</div>
+                                                    {!isPlayingStory && <button onClick={playStoryPreview} className="text-white text-xs font-bold bg-white/20 px-3 py-1.5 rounded-full hover:bg-white/40"><IconPlay/></button>}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Editor Form */}
+                                        <div className="lg:w-2/3 glass-panel rounded-3xl p-6 flex flex-col border border-slate-700">
+                                            <input value={currentStory.tytul} onChange={(e) => setCurrentStory({...currentStory, tytul: e.target.value})} className="w-full bg-transparent text-2xl font-black text-white mb-6 border-b border-slate-700 outline-none pb-2" />
+                                            
+                                            <div className="flex-1 space-y-4 mb-6">
+                                                {currentStory.slajdy.map((slide, idx) => (
+                                                    <div key={idx} className={`p-4 rounded-xl border flex flex-col gap-4 transition ${activeStoryIndex === idx ? 'bg-slate-800/80 border-indigo-500' : 'bg-slate-900 border-slate-700'}`} onClick={() => setActiveStoryIndex(idx)}>
+                                                        <div className="flex justify-between items-center text-xs font-bold text-slate-400">
+                                                            <span>Slajd {idx + 1} (15s max)</span>
+                                                            <select value={slide.naklejka} onChange={e => {
+                                                                const newS = [...currentStory.slajdy]; newS[idx].naklejka = e.target.value; setCurrentStory({...currentStory, slajdy: newS});
+                                                            }} className="bg-slate-800 p-1 rounded outline-none border border-slate-600">
+                                                                <option value="none">Brak Naklejki</option>
+                                                                <option value="qa">Naklejka Q&A</option>
+                                                                <option value="poll">Ankieta (TAK/NIE)</option>
+                                                                <option value="countdown">Odliczanie</option>
+                                                            </select>
+                                                        </div>
+                                                        <textarea value={slide.text} onChange={e => {
+                                                            const newS = [...currentStory.slajdy]; newS[idx].text = e.target.value; setCurrentStory({...currentStory, slajdy: newS});
+                                                        }} className="bg-slate-950 p-3 rounded-lg w-full text-sm outline-none text-white resize-none" rows="2" />
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            <button onClick={() => addToQueue('story')} className={`w-full py-4 ${theme.main} rounded-xl font-bold transition text-white text-sm flex items-center justify-center gap-2`}><IconCalendar /> Zaplanuj Story</button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === 'calendar' && (
+                            <div className="max-w-6xl mx-auto animate-fade-in pb-10">
+                                <h2 className="text-3xl font-bold mb-2">Kalendarz Publikacji</h2>
+                                <p className="text-slate-400 mb-8">Wizualny przegląd zaplanowanych treści na cały miesiąc.</p>
+
+                                <div className="glass-panel border border-slate-700 rounded-3xl p-6 shadow-2xl">
+                                    <div className="grid grid-cols-7 gap-2 mb-4">
+                                        {['Pon', 'Wto', 'Śro', 'Czw', 'Pią', 'Sob', 'Nie'].map(d => <div key={d} className="text-center text-xs font-bold text-slate-500 uppercase">{d}</div>)}
+                                    </div>
+                                    <div className="grid grid-cols-7 gap-2">
+                                        {/* Generowanie atrapy siatki kalendarza */}
+                                        {Array.from({length: 28}).map((_, i) => (
+                                            <div key={i} className={`h-24 rounded-xl border p-2 flex flex-col justify-between ${i === 12 ? 'bg-slate-800 border-indigo-500/50' : 'bg-slate-900/50 border-slate-800'}`}>
+                                                <span className="text-xs text-slate-500 font-bold">{i + 1}</span>
+                                                {/* Jeśli są posty w kolejce, przypisz losowo dla pokazu */}
+                                                {(i === 12 && postQueue.length > 0) && (
+                                                    <div className={`text-[9px] font-bold px-1.5 py-1 rounded truncate text-white ${postQueue[0].type === 'reel' ? 'bg-indigo-600' : postQueue[0].type === 'story' ? 'bg-pink-500' : 'bg-purple-600'}`}>
+                                                        {postQueue[0].type.toUpperCase()}: {postQueue[0].scheduledFor.split('T')[1]}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="mt-8">
+                                        <h3 className="font-bold text-white mb-4">Lista Kolejkowa:</h3>
+                                        {postQueue.length === 0 ? <p className="text-sm text-slate-500">Brak zaplanowanych publikacji.</p> : (
+                                            <div className="space-y-3">
+                                                {postQueue.map(item => (
+                                                    <div key={item.id} className="flex justify-between items-center bg-slate-900 p-4 rounded-xl border border-slate-700">
+                                                        <div className="flex items-center gap-4">
+                                                            <span className={`text-[10px] px-2 py-1 rounded font-bold ${item.type === 'reel' ? 'bg-indigo-900 text-indigo-300' : item.type === 'story' ? 'bg-pink-900 text-pink-300' : 'bg-purple-900 text-purple-300'}`}>{item.type.toUpperCase()}</span>
+                                                            <span className="text-sm font-medium">{item.scheduledFor.replace('T', ' ')}</span>
+                                                        </div>
+                                                        <button onClick={() => setPostQueue(prev => prev.filter(q => q.id !== item.id))} className="text-slate-500 hover:text-red-500"><IconTrash/></button>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'dms' && (
+                            <div className="max-w-5xl mx-auto animate-fade-in pb-10">
+                                <h2 className="text-3xl font-bold mb-2">Skrzynka <span className={theme.text}>DM AI</span></h2>
+                                <p className="text-slate-400 mb-8">Ustaw zautomatyzowane odpowiedzi na popularne słowa kluczowe (np. lead magnet w relacjach).</p>
+                                
+                                <div className="space-y-4">
+                                    {dmRules.map(rule => (
+                                        <div key={rule.id} className={`glass-panel border rounded-2xl p-6 shadow-lg flex flex-col md:flex-row gap-6 items-center transition-all ${rule.active ? 'border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.1)]' : 'border-slate-700 opacity-70'}`}>
+                                            <div className="flex-1 w-full space-y-3">
+                                                <div><label className="text-xs font-bold text-slate-500 uppercase">Jeśli użytkownik napisze słowo:</label><input value={rule.keyword} readOnly className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white font-bold mt-1" /></div>
+                                                <div><label className="text-xs font-bold text-slate-500 uppercase">Agent automatycznie odpowie:</label><textarea value={rule.response} readOnly className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-emerald-300 text-sm outline-none mt-1 resize-none" rows="2" /></div>
+                                            </div>
+                                            <div className="flex flex-col gap-2 min-w-[120px]">
+                                                <button onClick={() => setDmRules(prev => prev.map(r => r.id === rule.id ? {...r, active: !r.active} : r))} className={`w-full py-2 rounded-lg text-xs font-bold transition ${rule.active ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-700 hover:bg-slate-600 text-slate-300'}`}>
+                                                    {rule.active ? 'AKTYWNA' : 'WŁĄCZ'}
+                                                </button>
+                                                <button className="w-full py-2 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg text-xs font-bold text-white">Edytuj Regułę</button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'spy' && (
+                            <div className="max-w-4xl mx-auto animate-fade-in pb-10">
+                                <h2 className="text-3xl font-bold mb-2">Szpieg Konkurencji</h2>
+                                <p className="text-slate-400 mb-8">Wpisz nazwę profilu, a Agent przeanalizuje ich najbardziej viralowe posty.</p>
+                                
+                                <div className="flex gap-4 mb-8">
+                                    <input value={competitorInput} onChange={e=>setCompetitorInput(e.target.value)} placeholder="@nazwa_profilu" className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white outline-none focus:border-indigo-500" />
+                                    <button onClick={spyOnCompetitor} className={`px-6 py-3 ${theme.main} rounded-xl font-bold text-white`}><IconSpy/></button>
+                                </div>
+
+                                {spyResults && (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        {spyResults.map(res => (
+                                            <div key={res.id} className="glass-panel border border-slate-700 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                                                <div className="absolute -right-4 -top-4 bg-red-600 text-white text-xs font-black px-6 py-1 rotate-45 transform origin-bottom-left shadow-lg">VIRAL</div>
+                                                <span className="text-[10px] font-bold px-2 py-1 bg-slate-800 rounded text-slate-300 mb-3 inline-block">{res.type}</span>
+                                                <h3 className="text-xl font-bold text-white mb-2">{res.topic}</h3>
+                                                <div className="flex justify-between items-end mt-4 pt-4 border-t border-slate-800">
+                                                    <div><p className="text-xs text-slate-500 font-bold">Wyświetlenia</p><p className="text-xl font-black text-emerald-400">{res.views}</p></div>
+                                                    <button onClick={() => { setActiveTab('posts'); generateFact(`Obalamy mit: ${res.topic}`); }} className="text-xs font-bold text-indigo-400 hover:text-indigo-300 underline">Zrób własną wersję (Remix)</button>
                                                 </div>
                                             </div>
                                         ))}
@@ -676,9 +818,120 @@
                             </div>
                         )}
 
-                        {activeTab === 'settings' && renderSettings()}
-                        {activeTab === 'analytics' && renderAnalytics()}
-                        {activeTab === 'published' && renderPublished()}
+                        {activeTab === 'collabs' && (
+                            <div className="max-w-4xl mx-auto animate-fade-in pb-10">
+                                <h2 className="text-3xl font-bold mb-2">Matchmaker (S4S)</h2>
+                                <p className="text-slate-400 mb-8">Agent wyszukał profile o podobnej liczbie followersów do wymiany zasięgów (Shoutout for Shoutout).</p>
+                                
+                                <div className="space-y-4">
+                                    {collabsMock.map((collab, i) => (
+                                        <div key={i} className="glass-panel border border-slate-700 rounded-2xl p-4 flex items-center justify-between">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-purple-500 to-orange-500 flex items-center justify-center text-white font-bold"><IconUser/></div>
+                                                <div>
+                                                    <h3 className="font-bold text-white text-lg">{collab.user}</h3>
+                                                    <p className="text-xs text-slate-400">Followers: <span className="text-white font-medium">{collab.followers}</span></p>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-4">
+                                                <div className="text-right hidden md:block">
+                                                    <p className="text-[10px] text-slate-500 font-bold uppercase">Dopasowanie Niszowe</p>
+                                                    <p className="text-emerald-400 font-black text-xl">{collab.match}</p>
+                                                </div>
+                                                <button className={`px-4 py-2 text-xs font-bold rounded-lg transition ${collab.status === 'Oczekuje' ? 'bg-slate-700 text-slate-400 cursor-not-allowed' : `${theme.main} text-white shadow-lg`}`}>{collab.status}</button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- INNE ZAKŁADKI (Analytics, Settings, Comments zostają jak były - skondensowane) --- */}
+                        {activeTab === 'comments' && (
+                            <div className="max-w-5xl mx-auto animate-fade-in pb-12">
+                                <h2 className="text-3xl font-black mb-2">Auto-Komentator</h2><p className="text-slate-400 mb-10">Agent odpowiada na komentarze (lub przenosi do Skrzynki DM).</p>
+                                {comments.map(c => (
+                                    <div key={c.id} className="glass-panel border border-slate-700 rounded-2xl p-6 mb-4 flex justify-between items-center"><p className="text-white font-medium text-sm"><span className="text-blue-400 font-bold">@{c.user}</span>: "{c.text}"</p><button className="bg-slate-700 px-3 py-1.5 rounded text-xs font-bold">Generuj Odpowiedź AI</button></div>
+                                ))}
+                            </div>
+                        )}
+
+                        {activeTab === 'analytics' && (
+                            <div className="max-w-5xl mx-auto animate-fade-in pb-10">
+                                <h2 className="text-3xl font-bold mb-2">Viral Analyzer</h2>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+                                    <div className="glass-panel rounded-3xl p-6 border border-slate-700"><h4 className="text-slate-400 text-sm font-semibold mb-2">Obserwujący</h4><p className="text-4xl font-black text-white">14,285</p></div>
+                                    <div className="glass-panel rounded-3xl p-6 border border-slate-700"><h4 className="text-slate-400 text-sm font-semibold mb-2">Zasięg z Reels</h4><p className="text-4xl font-black text-emerald-400">92.4K</p></div>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'settings' && (
+                            <div className="max-w-6xl mx-auto animate-fade-in pb-10">
+                                <div className="flex justify-between items-center mb-6">
+                                    <div>
+                                        <h2 className="text-3xl font-bold text-white">Ustawienia & API</h2>
+                                        <p className="text-slate-400">Konfiguracja zewnętrznych platform.</p>
+                                    </div>
+                                    <button onClick={saveSettings} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-bold flex items-center gap-2 shadow-lg">
+                                        <IconCheck /> Zapisz
+                                    </button>
+                                </div>
+                                
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                                    <div className="glass-panel p-6 rounded-2xl border border-slate-700">
+                                        <div className="flex items-center gap-2 font-bold mb-4 text-white"><IconUser /> API Klucze Meta & Google</div>
+                                        <div className="space-y-4">
+                                            <div>
+                                                <label className="text-xs font-bold text-slate-500 uppercase">Klucz Gemini (AI)</label>
+                                                <input value={draftSettings.geminiKey} onChange={e => setDraftSettings({...draftSettings, geminiKey: e.target.value})} className="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white mt-1 outline-none focus:border-blue-500" />
+                                            </div>
+                                            <div>
+                                                <label className="text-xs font-bold text-slate-500 uppercase">Instagram Token</label>
+                                                <input value={draftSettings.igToken} onChange={e => setDraftSettings({...draftSettings, igToken: e.target.value})} className="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white mt-1 outline-none focus:border-blue-500" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="glass-panel p-6 rounded-2xl border border-slate-700">
+                                        <div className="flex items-center gap-2 font-bold mb-4 text-white"><IconVideo /> Cross-Platform Integracje</div>
+                                        <div className="space-y-4">
+                                            <div>
+                                                <label className="text-xs font-bold text-slate-500 uppercase">TikTok API Key</label>
+                                                <input value={draftSettings.tiktokKey} onChange={e => setDraftSettings({...draftSettings, tiktokKey: e.target.value})} className="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white mt-1 outline-none focus:border-blue-500" placeholder="Do automatycznego publikowania..." />
+                                            </div>
+                                            <div>
+                                                <label className="text-xs font-bold text-slate-500 uppercase">YouTube Data API (Shorts)</label>
+                                                <input value={draftSettings.ytKey} onChange={e => setDraftSettings({...draftSettings, ytKey: e.target.value})} className="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white mt-1 outline-none focus:border-blue-500" placeholder="Upload video..." />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="glass-panel p-6 rounded-2xl border border-slate-700">
+                                    <h3 className="font-bold mb-6 text-white">Brand Kit & Wygląd</h3>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                                        <div>
+                                            <label className="text-xs font-bold text-slate-500 uppercase">Znak Wodny (Tekst)</label>
+                                            <input value={draftSettings.watermark} onChange={e => setDraftSettings({...draftSettings, watermark: e.target.value})} className="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white mt-1 outline-none" />
+                                        </div>
+                                        <div>
+                                            <label className="text-xs font-bold text-slate-500 uppercase">Nazwa Marki (Logo overlay)</label>
+                                            <input value={draftSettings.brandLogo || ''} onChange={e => setDraftSettings({...draftSettings, brandLogo: e.target.value})} className="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white mt-1 outline-none" placeholder="np. WIEM_WSZYSTKO" />
+                                        </div>
+                                    </div>
+                                    <div className="mt-4">
+                                        <p className="text-xs font-bold text-slate-500 uppercase mb-4">Motyw aplikacji</p>
+                                        <div className="flex gap-4">
+                                            {['blue', 'purple', 'emerald', 'orange'].map(color => (
+                                                <button key={color} onClick={() => setDraftSettings({...draftSettings, theme: color})} className={`w-12 h-12 rounded-full border-4 transition ${draftSettings.theme === color ? 'border-white scale-110' : 'border-transparent'} ${color === 'blue' ? 'bg-blue-600' : color === 'purple' ? 'bg-purple-600' : color === 'emerald' ? 'bg-emerald-600' : 'bg-orange-600'}`}></button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                        
                     </main>
                 </div>
             );
